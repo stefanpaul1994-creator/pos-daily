@@ -26,6 +26,7 @@ export const billFields: FieldDef[] = [
 ];
 
 const BET = 'Pariuri sportive';
+const AROME = 'Arome narghilea';
 /** Data scadenței în luna lui `monthStart` (ziua limitată la ultima zi a lunii). */
 const nextDue = (it: { day: number; lastPaid?: string }) => {
   const t = today(), m0 = t.slice(0, 8) + '01';
@@ -242,6 +243,37 @@ export default function Finance() {
                 ])}
               </div>
               <div className="text-[11.5px] text-mute mt-2">Depunerile sunt cheltuielile din categoria „{BET}”, câștigurile retrase sunt veniturile din aceeași categorie.</div>
+            </Card>
+          );
+        })()}
+        {s.categories.includes(AROME) && (() => {
+          const y = Number(month.slice(0, 4));
+          const ex = s.txs.filter((x) => x.category === AROME && x.type === 'expense');
+          const data = LUNI.map((l, i) => ({ label: l.slice(0, 3), value: Math.round(sum(ex.filter((x) => x.date.startsWith(`${y}-${String(i + 1).padStart(2, '0')}`)), (x) => x.amount) * 100) / 100 }));
+          const total = sum(data, (x) => x.value), prev = sum(ex.filter((x) => x.date.startsWith(`${y - 1}-`)), (x) => x.amount);
+          const months = data.filter((x) => x.value > 0).length;
+          return (
+            <Card className="lg:col-span-2">
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-[13px] font-semibold text-mute uppercase tracking-wider">Arome narghilea · {y}</div>
+                <Btn size="sm" icon={<Plus size={14} />} onClick={() => q('expense', { category: AROME, title: 'Arome narghilea' })}>Adaugă</Btn>
+              </div>
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <Money value={total} animated={false} className="text-[22px] font-semibold" />
+                <span className="text-[12.5px] text-mute">{months ? `≈ ${money(total / months, P)} / lună` : 'nicio cumpărătură încă'}{prev > 0 ? ` · ${y - 1}: ${money(prev, P)}` : ''}</span>
+              </div>
+              <div className="h-40 mt-2">
+                <ResponsiveContainer>
+                  <BarChart data={data}>
+                    <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.05)" />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} tick={{ fill: '#8E8E93', fontSize: 10 }} />
+                    <YAxis hide={P} tickLine={false} axisLine={false} tick={{ fill: '#8E8E93', fontSize: 11 }} width={40} />
+                    <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={{ background: '#1D2025', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14 }} formatter={(v: any) => money(Number(v), P)} />
+                    <RBar dataKey="value" name="Arome" fill="#BF5AF2" radius={[5, 5, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="text-[11.5px] text-mute mt-1">Cheltuielile din categoria „{AROME}”. Anul se schimbă din selectorul de lună de la „Tranzacții”.</div>
             </Card>
           );
         })()}
