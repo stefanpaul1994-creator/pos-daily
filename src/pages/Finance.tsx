@@ -10,6 +10,7 @@ import { go } from '../lib/router';
 import { uid } from '../lib/db';
 import { PageHeader, Card, IconBtn, Btn, Money, Ring, Section, FormSheet, Row, DaysBadge, Empty, Pill, Bar, cx, useToast, type FieldDef } from '../components/ui';
 import { txFields, useQuick } from '../components/QuickAdd';
+import { PrepaySheet } from '../components/PrepaySheet';
 import type { Bill, RecurringTx, Subscription, Tx } from '../lib/types';
 
 const PALETTE = ['#FF6B00', '#0A84FF', '#30D158', '#BF5AF2', '#FFD60A', '#64D2FF', '#FF375F', '#8E8E93'];
@@ -33,7 +34,7 @@ export default function Finance() {
   const prev = financeStats(s, monthKey(addMonths(month + '-01', -1)));
   const series = monthlySeries(s, 6);
   const pie = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }));
-  const [sheet, setSheet] = useState<null | { kind: 'bill' | 'sub' | 'rec' | 'tx' | 'mortgage' | 'base' | 'cats'; item?: any }>(null);
+  const [sheet, setSheet] = useState<null | { kind: 'bill' | 'sub' | 'rec' | 'tx' | 'mortgage' | 'prepay' | 'base' | 'cats'; item?: any }>(null);
   const close = () => setSheet(null);
   const txs = s.txs.filter((t) => monthKey(t.date) === month).sort((a, b) => b.date.localeCompare(a.date));
   const delta = prev.expense ? ((f.expense - prev.expense) / prev.expense) * 100 : null;
@@ -89,8 +90,11 @@ export default function Finance() {
                 <div className="text-[13px] text-mute">Rămas: <Money value={m.remaining} animated={false} className="text-ink" /> · {Math.round(f.mortgageProgress! * 100)}% rambursat</div>
               </> : <div className="text-[14px] text-[var(--accent)]">Configurează creditul</div>}
             </div>
-            {m && <Btn size="sm" onClick={(e) => { e.stopPropagation(); const mine = m.myShare != null && m.myShare >= 0 ? Math.min(m.myShare, m.payment) : m.payment; if (!confirm(mine !== m.payment ? `Înregistrezi rata de ${money(m.payment)}?\nDin contul tău: ${money(mine)} (se trece la cheltuieli). Creditul scade cu rata întreagă.` : `Înregistrezi plata ratei de ${money(m.payment)}?`)) return; update((d) => { const mm = d.mortgage!; const interest = (mm.remaining * mm.rate) / 100 / 12; mm.remaining = Math.max(0, mm.remaining - Math.max(0, mm.payment - interest)); mm.lastPaid = today(); if (mine > 0) A.addTx(d, { type: 'expense', amount: mine, category: 'Credit', title: mine !== mm.payment ? 'Rată credit ipotecar (partea mea)' : 'Rată credit ipotecar', date: today() }); }); toast('Rată înregistrată'); }}>Plătește rata</Btn>}
           </div>
+            {m && <div className="flex gap-2 mt-3">
+            <Btn size="sm" className="flex-1" onClick={(e) => { e.stopPropagation(); const mine = m.myShare != null && m.myShare >= 0 ? Math.min(m.myShare, m.payment) : m.payment; if (!confirm(mine !== m.payment ? `Înregistrezi rata de ${money(m.payment)}?\nDin contul tău: ${money(mine)} (se trece la cheltuieli). Creditul scade cu rata întreagă.` : `Înregistrezi plata ratei de ${money(m.payment)}?`)) return; update((d) => { const mm = d.mortgage!; const interest = (mm.remaining * mm.rate) / 100 / 12; mm.remaining = Math.max(0, mm.remaining - Math.max(0, mm.payment - interest)); mm.lastPaid = today(); if (mine > 0) A.addTx(d, { type: 'expense', amount: mine, category: 'Credit', title: mine !== mm.payment ? 'Rată credit ipotecar (partea mea)' : 'Rată credit ipotecar', date: today() }); }); toast('Rată înregistrată'); }}>Plătește rata</Btn>
+            <Btn size="sm" variant="subtle" className="flex-1" onClick={(e) => { e.stopPropagation(); setSheet({ kind: 'prepay' }); }}>Plată anticipată</Btn>
+            </div>}
         </Card>
       </div>
 
@@ -207,6 +211,7 @@ export default function Finance() {
         initial={sheet?.item || {}}
         onDelete={sheet?.item ? () => update((d) => A.delTx(d, sheet.item.id)) : undefined}
         onSave={(v: any) => update((d) => A.editTx(d, v as Tx))} />
+      <PrepaySheet open={sheet?.kind === 'prepay'} onClose={close} />
       <FormSheet open={sheet?.kind === 'mortgage'} onClose={close} title="Credit ipotecar"
         fields={[{ k: 'bank', label: 'Banca', type: 'text' }, { k: 'principal', label: 'Valoare inițială (lei)', type: 'number', required: true }, { k: 'remaining', label: 'Sold rămas (lei)', type: 'number', required: true }, { k: 'payment', label: 'Rata lunară (lei)', type: 'number', required: true }, { k: 'rate', label: 'Dobândă anuală (%)', type: 'number' }, { k: 'myShare', label: 'Partea ta din rată (lei)', type: 'number', hint: 'Cât pleacă din contul tău. Gol = toată rata' }, { k: 'paymentDay', label: 'Ziua plății', type: 'number' }, { k: 'endDate', label: 'Data finală', type: 'date' }]}
         initial={m || { paymentDay: 15 }}
