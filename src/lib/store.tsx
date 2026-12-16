@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppState, Mode } from './types';
 import { kv, uid } from './db';
-import { initialState, defaultSettings, defaultLayouts } from './defaults';
+import { initialState, defaultSettings, defaultLayouts, ADDED_CATEGORIES } from './defaults';
 import { addMonths, iso, nowTZ, parse, today } from './date';
 
 type Updater = (draft: AppState) => void;
@@ -28,6 +28,12 @@ export function normalize(raw: Partial<AppState>): AppState {
   const dl = defaultLayouts();
   s.layouts = { ...dl, ...(raw.layouts || {}) } as Record<Mode, any>;
   for (const k of Object.keys(base) as (keyof AppState)[]) if (s[k] === undefined) (s as any)[k] = base[k];
+  const seen = s.settings.addedCats || [];
+  for (const c of ADDED_CATEGORIES) {
+    if (seen.includes(c)) continue;
+    if (!s.categories.includes(c)) { const i = s.categories.indexOf('Altele'); s.categories = i >= 0 ? [...s.categories.slice(0, i), c, ...s.categories.slice(i)] : [...s.categories, c]; }
+    s.settings.addedCats = [...(s.settings.addedCats || []), c];
+  }
   return s;
 }
 

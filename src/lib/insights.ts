@@ -30,13 +30,20 @@ export function financeStats(s: AppState, month = monthKey(today())) {
 }
 
 export function monthlySeries(s: AppState, months = 6) {
-  const out: { key: string; label: string; income: number; expense: number }[] = [];
+  const out: { key: string; label: string; income: number; expense: number; salary: number; other: number; saved: number; savedSalary: number; savedOther: number }[] = [];
   const base = today().slice(0, 7) + '-01';
   for (let i = months - 1; i >= 0; i--) {
     const k = monthKey(addMonths(base, -i));
     const txs = s.txs.filter((t) => monthKey(t.date) === k);
     const d = parse(k + '-01');
-    out.push({ key: k, label: ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'][d.getMonth()], income: sum(txs.filter((t) => t.type === 'income'), (t) => t.amount), expense: sum(txs.filter((t) => t.type === 'expense'), (t) => t.amount) });
+    const income = sum(txs.filter((t) => t.type === 'income'), (t) => t.amount);
+    const expense = sum(txs.filter((t) => t.type === 'expense'), (t) => t.amount);
+    const salary = sum(txs.filter((t) => t.type === 'income' && /^salariu/i.test(t.category)), (t) => t.amount);
+    const other = income - salary;
+    // Cheltuielile se acoperă întâi din salariu; ce depășește salariul se ia din celelalte venituri.
+    const savedSalary = Math.max(0, salary - expense);
+    const savedOther = other - Math.max(0, expense - salary);
+    out.push({ key: k, label: ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'][d.getMonth()], income, expense, salary, other, saved: income - expense, savedSalary, savedOther });
   }
   return out;
 }

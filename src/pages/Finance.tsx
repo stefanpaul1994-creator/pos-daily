@@ -114,6 +114,38 @@ export default function Finance() {
             </ResponsiveContainer>
           </div>
         </Card>
+        <Card className="lg:col-span-2">
+          <div className="flex items-baseline justify-between mb-1">
+            <div className="text-[13px] font-semibold text-mute uppercase tracking-wider">Economii lunare</div>
+            <div className="text-[12px] text-mute">luna asta: <Money value={series[series.length - 1].saved} animated={false} className={series[series.length - 1].saved < 0 ? 'text-red' : 'text-green'} /></div>
+          </div>
+          <div className="flex gap-4 text-[12px] text-mute mb-2">
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#30D158]" />Din salariu</span>
+            <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#0A84FF]" />Din alte venituri</span>
+          </div>
+          <div className="h-48">
+            <ResponsiveContainer>
+              <BarChart data={series} stackOffset="sign">
+                <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.05)" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#8E8E93', fontSize: 12 }} />
+                <YAxis hide={P} tickLine={false} axisLine={false} tick={{ fill: '#8E8E93', fontSize: 11 }} width={44} />
+                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={{ background: '#1D2025', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14 }} formatter={(v: any) => money(Number(v), P)} />
+                <RBar dataKey="savedSalary" name="Din salariu" stackId="s" fill="#30D158" />
+                <RBar dataKey="savedOther" name="Din alte venituri" stackId="s" fill="#0A84FF" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-2 divide-y divide-line text-[13px]">
+            {series.filter((x) => x.income || x.expense).slice().reverse().map((x) => (
+              <div key={x.key} className="flex items-center gap-2 py-1.5">
+                <span className="w-9 text-mute">{x.label}</span>
+                <span className="flex-1 text-mute">salariu <Money value={x.savedSalary} animated={false} className="text-ink" /> · alte <Money value={x.savedOther} animated={false} className={x.savedOther < 0 ? 'text-red' : 'text-ink'} /></span>
+                <Money value={x.saved} animated={false} className={cx('font-semibold', x.saved < 0 ? 'text-red' : 'text-green')} />
+              </div>
+            ))}
+          </div>
+          <div className="text-[11.5px] text-mute mt-2">Cheltuielile se scad întâi din salariu (categoria „Salariu”); ce rămâne e economia din salariu. Restul economiei vine din celelalte venituri.</div>
+        </Card>
         <Card>
           <div className="text-[13px] font-semibold text-mute uppercase tracking-wider mb-3">Cheltuieli pe categorii</div>
           {pie.length ? (

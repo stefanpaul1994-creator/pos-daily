@@ -113,6 +113,7 @@ export interface Settings {
   alertDays: number[];
   notifications: boolean;
   monthlyBudget?: number;
+  addedCats?: string[];
   bizTarget?: number;
   gradinaUrl: string; fumuriUrl?: string;
   gradinaLinked?: boolean; gradinaSync?: string; gradinaEmail?: string;
