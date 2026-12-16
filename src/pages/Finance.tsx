@@ -54,7 +54,7 @@ export default function Finance() {
   const prev = financeStats(s, monthKey(addMonths(month + '-01', -1)));
   const series = monthlySeries(s, 6);
   const pie = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }));
-  const [sheet, setSheet] = useState<null | { kind: 'bill' | 'sub' | 'rec' | 'tx' | 'mortgage' | 'prepay' | 'inst' | 'base' | 'cats'; item?: any }>(null);
+  const [sheet, setSheet] = useState<null | { kind: 'bill' | 'sub' | 'rec' | 'tx' | 'mortgage' | 'prepay' | 'inst' | 'instImport' | 'base' | 'cats'; item?: any }>(null);
   const close = () => setSheet(null);
   const txs = s.txs.filter((t) => monthKey(t.date) === month).sort((a, b) => b.date.localeCompare(a.date));
   const delta = prev.expense ? ((f.expense - prev.expense) / prev.expense) * 100 : null;
@@ -119,7 +119,7 @@ export default function Finance() {
         <Card className="col-span-2 lg:col-span-4">
           <div className="flex items-center justify-between mb-1">
             <div className="text-[13px] font-semibold text-mute uppercase tracking-wider flex items-center gap-1.5"><CreditCard size={13} />Rate</div>
-            <Btn size="sm" icon={<Plus size={14} />} onClick={() => setSheet({ kind: 'inst' })}>Adaugă</Btn>
+            <div className="flex gap-2"><Btn size="sm" variant="ghost" onClick={() => setSheet({ kind: 'instImport' })}>Importă</Btn><Btn size="sm" icon={<Plus size={14} />} onClick={() => setSheet({ kind: 'inst' })}>Adaugă</Btn></div>
           </div>
           {!s.installments.length && <div className="text-[13px] text-mute">Cumpărături în rate (ex. eMAG). Adaugă una ca să vezi câte rate mai ai și cât mai ai de plătit.</div>}
           {s.installments.length > 0 && (() => {
@@ -356,6 +356,16 @@ export default function Finance() {
         fields={[{ k: 'balance', label: 'Sold disponibil (lei)', type: 'number' }, { k: 'savings', label: 'Economii (lei)', type: 'number' }, { k: 'monthlyBudget', label: 'Buget lunar de cheltuieli (lei)', type: 'number', hint: 'Lasă gol pentru a folosi veniturile lunii' }, { k: 'salaryDay', label: 'Ziua salariului (1–31)', type: 'number' }]}
         initial={{ balance: s.balance, savings: s.savings, monthlyBudget: s.settings.monthlyBudget, salaryDay: s.settings.salaryDay }}
         onSave={(v: any) => update((d) => { d.balance = Number(v.balance) || 0; d.savings = Number(v.savings) || 0; d.settings.monthlyBudget = v.monthlyBudget || undefined; d.settings.salaryDay = v.salaryDay ? Math.min(31, Math.max(1, Math.round(v.salaryDay))) : undefined; })} />
+      <FormSheet open={sheet?.kind === 'instImport'} onClose={close} title="Importă rate"
+        fields={[{ k: 'text', label: 'Lipește lista', type: 'textarea', required: true, hint: 'Câte un rând: denumire; rata lunară; număr de rate; rate plătite; ziua plății' }]}
+        initial={{ text: '' }}
+        onSave={(v: any) => {
+          const rows = String(v.text).split(/\n+/).map((l) => l.split(';').map((x) => x.trim())).filter((c) => c.length >= 3 && c[0]);
+          const items = rows.map((c) => ({ name: c[0], amount: Number(c[1].replace(',', '.')) || 0, count: Math.max(1, Math.round(Number(c[2]) || 4)), paid: Math.max(0, Math.round(Number(c[3]) || 0)), day: c[4] ? Math.min(31, Math.max(1, Math.round(Number(c[4])))) : 0 })).filter((x) => x.amount > 0);
+          if (!items.length) { toast('Nu am găsit nicio rată în text', 'error'); return; }
+          update((d) => { for (const x of items) { x.paid = Math.min(x.paid, x.count); const ex = d.installments.find((y) => y.name.toLowerCase() === x.name.toLowerCase()); if (ex) Object.assign(ex, x); else d.installments.push({ id: uid(), ...x }); } });
+          toast(`${items.length} ${items.length === 1 ? 'rată importată' : 'rate importate'}`);
+        }} />
       <FormSheet open={sheet?.kind === 'inst'} onClose={close} title={sheet?.item ? 'Editează rata' : 'Cumpărare în rate'}
         fields={[
           { k: 'name', label: 'Denumire', type: 'text', required: true, placeholder: 'eMAG - produsul' },
