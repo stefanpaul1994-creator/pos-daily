@@ -59,7 +59,10 @@ export default function Business() {
   const firm = upcoming.filter((b) => b.status === 'rezervat' || !b.source);
   const unsigned = firm.filter((b) => !b.contractSigned);
   const staff = firm.filter((b) => !b.staffConfirmed);
-  const income = sum(yearEv, (b) => (b.advancePaid || 0) + (b.paid || 0)) + sum(s.bizTx.filter((x) => x.type === 'income' && x.date.startsWith(y)), (x) => x.amount);
+  // încasările se contorizează după data plății (evenimentele din Grădină au fiecare plată cu data ei)
+  const remotePaid = sum((s.bizRemote || []).filter((b) => b.status !== 'anulat').flatMap((b) => b.payments || []).filter((p) => p.date.startsWith(y)), (p) => p.amount);
+  const localEv = s.biz.filter((b) => b.status !== 'anulat' && b.date.startsWith(y));
+  const income = remotePaid + sum(localEv, (b) => (b.advancePaid || 0) + (b.paid || 0)) + sum(s.bizTx.filter((x) => x.type === 'income' && x.date.startsWith(y)), (x) => x.amount);
   const expenses = sum(s.bizTx.filter((x) => x.type === 'expense' && x.date.startsWith(y)), (x) => x.amount);
   const contracted = sum(yearEv, (b) => b.total || 0);
   const profit = Math.max(contracted, income) - expenses;
@@ -85,7 +88,7 @@ export default function Business() {
             </div>
           </> : <div className="text-mute mt-2">Niciun eveniment viitor.</div>}
         </Card>
-        <Card><div className="text-[12px] text-mute flex items-center gap-1"><CalendarDays size={13} />Luna aceasta</div><div className="num text-[28px] font-semibold">{monthEv.length}</div><div className="text-[11px] text-mute">evenimente · {yearEv.length} în {y}</div></Card>
+        <Card><div className="text-[12px] text-mute flex items-center gap-1"><CalendarDays size={13} />Luna aceasta</div><div className="num text-[28px] font-semibold">{monthEv.length}</div><div className="text-[11px] text-mute">evenimente · {yearEv.length} în {y} · {active.filter((b) => b.date.startsWith(String(+y + 1))).length} în {+y + 1}</div></Card>
         <Card><div className="text-[12px] text-mute flex items-center gap-1"><Wallet size={13} />Avansuri de încasat</div><Money value={advToCollect} className="text-[22px] font-semibold" /></Card>
         <Card><div className="text-[12px] text-mute flex items-center gap-1"><FileSignature size={13} />Contracte nesemnate</div><div className={cx('num text-[28px] font-semibold', unsigned.length > 0 && 'text-orange')}>{unsigned.length}</div></Card>
         <Card><div className="text-[12px] text-mute flex items-center gap-1"><UserCheck size={13} />Personal de confirmat</div><div className={cx('num text-[28px] font-semibold', staff.length > 0 && 'text-orange')}>{staff.length}</div></Card>

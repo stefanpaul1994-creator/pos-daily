@@ -69,7 +69,8 @@ export async function fetchGradinaEvents(): Promise<BizEvent[]> {
     const e = d.data() || {};
     if (!e.date || !/^\d{4}-\d{2}-\d{2}/.test(String(e.date))) return;
     const status = STATUS[e.status] || 'optiune';
-    const paid = (e.payments || []).reduce((s: number, p: any) => s + int(p.amount), 0);
+    const payments = (e.payments || []).map((p: any) => ({ date: String(p.date || e.date).slice(0, 10), amount: int(p.amount) })).filter((p: any) => p.amount);
+    const paid = payments.reduce((s: number, p: any) => s + p.amount, 0);
     const guests = int(e.adults) + int(e.teens) + int(e.kids) + int(e.staffExt);
     const total = int(e.calcTotal) || undefined; // completat de aplicația Grădinii, dacă există
     out.push({
@@ -83,6 +84,7 @@ export async function fetchGradinaEvents(): Promise<BizEvent[]> {
       guests: guests || undefined,
       total,
       paid,
+      payments,
       contractSigned: !!e.semnat || status === 'rezervat' || status === 'finalizat',
       staffConfirmed: Array.isArray(e.staffNames) && e.staffNames.length > 0,
       status,

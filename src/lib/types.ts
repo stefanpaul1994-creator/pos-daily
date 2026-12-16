@@ -70,7 +70,7 @@ export interface BizEvent {
   advanceDue?: number; advancePaid?: number; paid?: number; contractSigned: boolean; staffConfirmed: boolean;
   status: 'optiune' | 'rezervat' | 'finalizat' | 'anulat'; notes?: string;
   /** evenimente preluate din aplicația Grădinii (doar citire) */
-  source?: 'gradina'; time?: string; rawStatus?: string;
+  source?: 'gradina'; time?: string; rawStatus?: string; payments?: { date: string; amount: number }[];
 }
 export interface BizTx { id: ID; type: 'income' | 'expense'; amount: number; title: string; date: string; eventId?: ID }
 
