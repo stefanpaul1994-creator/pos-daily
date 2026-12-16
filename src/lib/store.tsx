@@ -33,6 +33,8 @@ export function normalize(raw: Partial<AppState>): AppState {
     if (seen.includes(c)) continue;
     if (!s.categories.includes(c)) { const i = s.categories.indexOf('Altele'); s.categories = i >= 0 ? [...s.categories.slice(0, i), c, ...s.categories.slice(i)] : [...s.categories, c]; }
     // Tranzacțiile de pariuri scanate înainte (puse la „Divertisment”) trec o singură dată la „Pariuri sportive”.
+    // Ratele (ex. „Rata eMAG”) puse înainte la alte categorii trec la „Rate”.
+    if (c === 'Rate') s.txs = s.txs.map((t) => (t.type === 'expense' && /^rat[aă] (emag|altex|flanco|dedeman|ikea|cel\.ro)/i.test(t.title) ? { ...t, category: c } : t));
     if (c === 'Pariuri sportive') s.txs = s.txs.map((t) => (t.category === 'Divertisment' && BET_RE.test(t.title) ? { ...t, category: c } : t));
     s.settings.addedCats = [...(s.settings.addedCats || []), c];
   }

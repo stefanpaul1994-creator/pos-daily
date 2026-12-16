@@ -26,6 +26,8 @@ export const billFields: FieldDef[] = [
 ];
 
 const BET = 'Pariuri sportive';
+/** Data scadenței în luna lui `monthStart` (ziua limitată la ultima zi a lunii). */
+const dueIn = (monthStart: string, day: number) => { const d = parse(monthStart); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return monthStart.slice(0, 8) + String(Math.min(day, last)).padStart(2, '0'); };
 
 export default function Finance() {
   const { s, update } = useStore();
@@ -36,7 +38,7 @@ export default function Finance() {
   const prev = financeStats(s, monthKey(addMonths(month + '-01', -1)));
   const series = monthlySeries(s, 6);
   const pie = Object.entries(f.byCat).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }));
-  const [sheet, setSheet] = useState<null | { kind: 'bill' | 'sub' | 'rec' | 'tx' | 'mortgage' | 'prepay' | 'base' | 'cats'; item?: any }>(null);
+  const [sheet, setSheet] = useState<null | { kind: 'bill' | 'sub' | 'rec' | 'tx' | 'mortgage' | 'prepay' | 'inst' | 'base' | 'cats'; item?: any }>(null);
   const close = () => setSheet(null);
   const txs = s.txs.filter((t) => monthKey(t.date) === month).sort((a, b) => b.date.localeCompare(a.date));
   const delta = prev.expense ? ((f.expense - prev.expense) / prev.expense) * 100 : null;
@@ -97,6 +99,30 @@ export default function Finance() {
             <Btn size="sm" className="flex-1" onClick={(e) => { e.stopPropagation(); const mine = m.myShare != null && m.myShare >= 0 ? Math.min(m.myShare, m.payment) : m.payment; if (!confirm(mine !== m.payment ? `Înregistrezi rata de ${money(m.payment)}?\nDin contul tău: ${money(mine)} (se trece la cheltuieli). Creditul scade cu rata întreagă.` : `Înregistrezi plata ratei de ${money(m.payment)}?`)) return; update((d) => { const mm = d.mortgage!; const interest = (mm.remaining * mm.rate) / 100 / 12; mm.remaining = Math.max(0, mm.remaining - Math.max(0, mm.payment - interest)); mm.lastPaid = today(); if (mine > 0) A.addTx(d, { type: 'expense', amount: mine, category: 'Credit', title: mine !== mm.payment ? 'Rată credit ipotecar (partea mea)' : 'Rată credit ipotecar', date: today() }); }); toast('Rată înregistrată'); }}>Plătește rata</Btn>
             <Btn size="sm" variant="subtle" className="flex-1" onClick={(e) => { e.stopPropagation(); setSheet({ kind: 'prepay' }); }}>Plată anticipată</Btn>
             </div>}
+        </Card>
+        <Card className="col-span-2 lg:col-span-4">
+          <div className="flex items-center justify-between mb-1">
+            <div className="text-[13px] font-semibold text-mute uppercase tracking-wider flex items-center gap-1.5"><CreditCard size={13} />Rate</div>
+            <Btn size="sm" icon={<Plus size={14} />} onClick={() => setSheet({ kind: 'inst' })}>Adaugă</Btn>
+          </div>
+          {!s.installments.length && <div className="text-[13px] text-mute">Cumpărături în rate (ex. eMAG). Adaugă una ca să vezi câte rate mai ai și cât mai ai de plătit.</div>}
+          {s.installments.length > 0 && (() => { const left = sum(s.installments, (x) => Math.max(0, x.count - x.paid) * x.amount); return <div className="text-[13px] text-mute mb-1">Mai ai de plătit: <Money value={left} animated={false} className="text-ink font-semibold" /></div>; })()}
+          <div className="divide-y divide-line">
+            {s.installments.map((it) => {
+              const done = it.paid >= it.count;
+              const next = it.day ? dueIn(it.lastPaid && monthKey(it.lastPaid) === monthKey(today()) ? addMonths(today().slice(0, 8) + '01', 1) : today().slice(0, 8) + '01', it.day) : '';
+              return (
+                <div key={it.id} className="py-2.5 flex items-center gap-3" onClick={() => setSheet({ kind: 'inst', item: it })}>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline justify-between gap-2"><span className="font-medium truncate">{it.name}</span><Money value={it.amount} animated={false} className="text-[14px]" /></div>
+                    <div className="text-[12px] text-mute">{done ? 'Achitat ✓' : `${it.paid}/${it.count} rate plătite · mai ai ${money(Math.max(0, it.count - it.paid) * it.amount)}${next ? ` · următoarea ${fmtDate(next)}` : ''}`}</div>
+                    <Bar className="mt-1.5" value={(it.paid / Math.max(1, it.count)) * 100} color={done ? '#30D158' : '#0A84FF'} />
+                  </div>
+                  {!done && <Btn size="sm" onClick={(e) => { e.stopPropagation(); if (!confirm(`Înregistrezi rata ${it.paid + 1}/${it.count} de ${money(it.amount)} pentru ${it.name}?`)) return; update((d) => { const x = d.installments.find((y) => y.id === it.id)!; x.paid = Math.min(x.count, x.paid + 1); x.lastPaid = today(); A.addTx(d, { type: 'expense', amount: x.amount, category: d.categories.includes('Rate') ? 'Rate' : 'Credit', title: `Rata ${x.name}`, date: today(), note: `Rata ${x.paid}/${x.count}` }); }); toast('Rată înregistrată'); }}>Plătește</Btn>}
+                </div>
+              );
+            })}
+          </div>
         </Card>
       </div>
 
@@ -254,6 +280,11 @@ export default function Finance() {
         fields={[{ k: 'balance', label: 'Sold disponibil (lei)', type: 'number' }, { k: 'savings', label: 'Economii (lei)', type: 'number' }, { k: 'monthlyBudget', label: 'Buget lunar de cheltuieli (lei)', type: 'number', hint: 'Lasă gol pentru a folosi veniturile lunii' }, { k: 'salaryDay', label: 'Ziua salariului (1–31)', type: 'number' }]}
         initial={{ balance: s.balance, savings: s.savings, monthlyBudget: s.settings.monthlyBudget, salaryDay: s.settings.salaryDay }}
         onSave={(v: any) => update((d) => { d.balance = Number(v.balance) || 0; d.savings = Number(v.savings) || 0; d.settings.monthlyBudget = v.monthlyBudget || undefined; d.settings.salaryDay = v.salaryDay ? Math.min(31, Math.max(1, Math.round(v.salaryDay))) : undefined; })} />
+      <FormSheet open={sheet?.kind === 'inst'} onClose={close} title={sheet?.item ? 'Editează rata' : 'Cumpărare în rate'}
+        fields={[{ k: 'name', label: 'Denumire', type: 'text', required: true, placeholder: 'ex. eMAG — telefon' } as any, { k: 'amount', label: 'Rata lunară (lei)', type: 'number', required: true }, { k: 'count', label: 'Număr total de rate', type: 'number', required: true }, { k: 'paid', label: 'Rate deja plătite', type: 'number' }, { k: 'day', label: 'Ziua plății (1–31)', type: 'number' }]}
+        initial={sheet?.item || { count: 4, paid: 0 }}
+        onDelete={sheet?.item ? () => update((d) => { d.installments = d.installments.filter((x) => x.id !== sheet.item.id); }) : undefined}
+        onSave={(v: any) => update((d) => { const x = { name: String(v.name).trim(), amount: Number(v.amount) || 0, count: Math.max(1, Math.round(Number(v.count) || 1)), paid: Math.max(0, Math.round(Number(v.paid) || 0)), day: v.day ? Math.min(31, Math.max(1, Math.round(Number(v.day)))) : 0 }; x.paid = Math.min(x.paid, x.count); if (sheet?.item) Object.assign(d.installments.find((y) => y.id === sheet.item.id)!, x); else d.installments.push({ id: uid(), ...x }); })} />
       <FormSheet open={sheet?.kind === 'bill'} onClose={close} title={sheet?.item ? 'Editează factura' : 'Factură nouă'} fields={billFields}
         initial={sheet?.item || { kind: 'electricitate', due: today(), recurring: true }}
         onDelete={sheet?.item ? () => update((d) => { d.bills = d.bills.filter((x) => x.id !== sheet.item.id); }) : undefined}

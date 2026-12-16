@@ -1,9 +1,9 @@
 import type { AppState, Car, Mode, WidgetCfg, WidgetType, WidgetSize, Settings } from './types';
 import { uid } from './db';
 
-export const DEFAULT_CATEGORIES = ['Alimente', 'Restaurant', 'Transport', 'Combustibil', 'Casă', 'Utilități', 'Sănătate', 'Copil', 'Haine', 'Divertisment', 'Abonamente', 'Cadouri', 'Credit', 'Salariu', 'Alte venituri', 'Arome narghilea', 'Pariuri sportive', 'Altele'];
+export const DEFAULT_CATEGORIES = ['Alimente', 'Restaurant', 'Transport', 'Combustibil', 'Casă', 'Utilități', 'Sănătate', 'Copil', 'Haine', 'Divertisment', 'Abonamente', 'Cadouri', 'Credit', 'Salariu', 'Alte venituri', 'Arome narghilea', 'Pariuri sportive', 'Rate', 'Altele'];
 /** Categorii adăugate după lansare — apar o singură dată în datele existente (dacă le ștergi, nu mai revin). */
-export const ADDED_CATEGORIES = ['Arome narghilea', 'Pariuri sportive'];
+export const ADDED_CATEGORIES = ['Arome narghilea', 'Pariuri sportive', 'Rate'];
 /** Site-uri și agenții de pariuri / jocuri de noroc. */
 export const BET_RE = /superbet|betano|casa pariurilor|netbet|unibet|fortuna|mozzart|maxbet|stanleybet|admiral|winbet|vlad ?cazino|get's ?bet|getsbet|efbet|princess|player\.ro|elite ?slots|seven ?casino|totogaming|baumbet|conti ?cazino/i;
 
@@ -71,7 +71,7 @@ export function initialState(): AppState {
     ],
     events: [], tasks: [], txs: [], recurring: [],
     categories: DEFAULT_CATEGORIES,
-    balance: 0, savings: 0,
+    balance: 0, savings: 0, installments: [],
     bills: [], subs: [],
     cars: [],
     family: [
