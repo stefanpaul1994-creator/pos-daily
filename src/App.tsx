@@ -138,7 +138,7 @@ function BottomNav({ root }: { root: string }) {
       </nav>
       <Sheet open={plus} onClose={() => setPlus(false)} title="Adaugă rapid">
         <div className="grid grid-cols-3 gap-2">
-          {([['expense', 'Cheltuială', '#FF6B00'], ['income', 'Venit', '#30D158'], ['task', 'Sarcină', '#0A84FF'], ['event', 'Eveniment', '#30D158'], ['note', 'Notiță', '#FFD60A'], ['shopping', 'Cumpărături', '#FF375F'], ['fuel', 'Alimentare', '#64D2FF']] as const).map(([k, l, c]) => (
+          {([['expense', 'Cheltuială', '#FF6B00'], ['scan', 'Scanează bon', '#FF6B00'], ['income', 'Venit', '#30D158'], ['task', 'Sarcină', '#0A84FF'], ['event', 'Eveniment', '#30D158'], ['note', 'Notiță', '#FFD60A'], ['shopping', 'Cumpărături', '#FF375F'], ['fuel', 'Alimentare', '#64D2FF']] as const).map(([k, l, c]) => (
             <motion.button key={k} whileTap={{ scale: 0.94 }} onClick={() => { setPlus(false); setTimeout(() => q(k), 180); }} className="h-20 rounded-2xl bg-card2 border border-line flex flex-col items-center justify-center gap-1.5">
               <span className="size-2.5 rounded-full" style={{ background: c }} /><span className="text-[13px] font-medium">{l}</span>
             </motion.button>

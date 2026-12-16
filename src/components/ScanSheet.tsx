@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from 'react';
+import { Camera, ImagePlus, Sparkles, Smartphone, Check, AlertTriangle } from 'lucide-react';
+import { Sheet, Btn, Segmented, inputCls, useToast, cx } from './ui';
+import { useStore } from '../lib/store';
+import { A } from '../lib/actions';
+import { today, fmtDate } from '../lib/date';
+import { money } from '../lib/format';
+import { aiScan, fileToJpeg, ocrLocal, parseText, type ScanItem } from '../lib/scan';
+import { GRADINA_AI_READY } from '../lib/gradina';
+
+type Row = ScanItem & { on: boolean; dup: boolean };
+
+export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { s, update } = useStore();
+  const toast = useToast();
+  const mode = GRADINA_AI_READY ? s.settings.scanMode || 'local' : 'local';
+  const [busy, setBusy] = useState<null | { label: string; p?: number }>(null);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [raw, setRaw] = useState('');
+  const [err, setErr] = useState('');
+  const cam = useRef<HTMLInputElement>(null); const lib = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { if (!open) { setRows(null); setPreview(null); setRaw(''); setErr(''); setBusy(null); } }, [open]);
+
+  const setMode = (m: 'local' | 'ai') => {
+    if (m === 'ai' && !GRADINA_AI_READY) { toast('Citirea cu AI necesită configurare: serviciul Gemini (Firebase AI Logic) nu este activat încă în proiectul Grădinii.', 'error'); return; }
+    if (m === 'ai' && !s.settings.scanAiConsent) {
+      if (!confirm('Citirea cu AI trimite imaginea (sume, comercianți, eventual numele tău) către Google Gemini, prin proiectul Firebase al Grădinii, doar când apeși Scanează. Imaginea nu este păstrată în P•OS. Ești de acord?')) return;
+      update((d) => { d.settings.scanAiConsent = true; d.settings.scanMode = 'ai'; });
+      return;
+    }
+    update((d) => { d.settings.scanMode = m; });
+  };
+
+  async function handle(file?: File | null) {
+    if (!file) return;
+    setErr(''); setRows(null); setRaw('');
+    try {
+      setBusy({ label: 'Pregătesc imaginea…' });
+      const { blob, base64 } = await fileToJpeg(file);
+      setPreview(URL.createObjectURL(blob));
+      let items: ScanItem[];
+      if (mode === 'ai') {
+        setBusy({ label: 'Citesc cu AI…' });
+        items = await aiScan(base64, s, today());
+      } else {
+        setBusy({ label: 'Citesc textul pe telefon…', p: 0 });
+        const text = await ocrLocal(blob, (p) => setBusy({ label: 'Citesc textul pe telefon…', p }));
+        setRaw(text);
+        items = parseText(text, s, today());
+      }
+      const r = items.map((x) => {
+        const dup = s.txs.some((t) => t.date === x.date && Math.abs(t.amount - x.amount) < 0.01 && t.type === x.type);
+        return { ...x, on: !dup, dup };
+      });
+      setRows(r);
+      if (!r.length) setErr(mode === 'local' ? 'Nu am găsit nicio sumă. Încearcă o poză mai clară sau citirea cu AI.' : 'Nu am găsit nicio tranzacție în imagine.');
+    } catch (e: any) {
+      const msg = String(e?.message || e);
+      setErr(mode === 'ai'
+        ? (/api-not-enabled|AI Logic|PERMISSION_DENIED|403/i.test(msg) ? 'Serviciul Gemini nu este activat în proiectul Firebase al Grădinii (AI Logic).' : 'Citirea cu AI a eșuat: ' + msg)
+        : 'Citirea a eșuat: ' + msg);
+    } finally { setBusy(null); }
+  }
+
+  const set = (i: number, p: Partial<Row>) => setRows((r) => r!.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const chosen = (rows || []).filter((r) => r.on && r.amount > 0);
+  const save = () => {
+    update((d) => { chosen.forEach((r) => A.addTx(d, { type: r.type, amount: r.amount, title: r.title || r.category, category: r.category, date: r.date, note: 'Scanat' })); });
+    toast(chosen.length === 1 ? 'Tranzacție adăugată' : `${chosen.length} tranzacții adăugate`);
+    onClose();
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Scanează bon, factură sau captură"
+      footer={rows && rows.length ? <Btn variant="primary" className="w-full" disabled={!chosen.length} icon={<Check size={16} />} onClick={save}>{chosen.length ? `Adaugă ${chosen.length === 1 ? 'tranzacția' : `${chosen.length} tranzacții`}` : 'Bifează ce adaugi'}</Btn> : undefined}>
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { handle(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={lib} type="file" accept="image/*" hidden onChange={(e) => { handle(e.target.files?.[0]); e.target.value = ''; }} />
+
+      <Segmented className="mb-2" value={mode} onChange={setMode} options={[
+        { value: 'local', label: <span className="flex items-center gap-1.5 justify-center"><Smartphone size={14} />Pe telefon</span> },
+        { value: 'ai', label: <span className="flex items-center gap-1.5 justify-center"><Sparkles size={14} />Cu AI{!GRADINA_AI_READY && <span className="text-[10px] text-yellow">· config.</span>}</span> },
+      ]} />
+      <div className="text-[12px] text-mute mb-4">{mode === 'local' ? 'Imaginea e citită direct pe dispozitiv și nu pleacă nicăieri. Merge cel mai bine pe capturi din mobile banking.' : 'Mai precis la bonuri și facturi. Imaginea este trimisă la Google Gemini (prin proiectul Firebase al Grădinii).'}</div>
+
+      {!busy && !rows && (
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => cam.current?.click()} className="h-24 rounded-2xl bg-card2 border border-line flex flex-col items-center justify-center gap-2"><Camera size={22} className="text-[var(--accent)]" /><span className="text-[14px] font-medium">Fă o poză</span></button>
+          <button onClick={() => lib.current?.click()} className="h-24 rounded-2xl bg-card2 border border-line flex flex-col items-center justify-center gap-2"><ImagePlus size={22} className="text-[var(--accent)]" /><span className="text-[14px] font-medium">Captură / galerie</span></button>
+        </div>
+      )}
+
+      {busy && (
+        <div className="py-8 text-center">
+          <div className="text-[14px] mb-3">{busy.label}</div>
+          <div className="h-1.5 rounded-full bg-card2 overflow-hidden mx-6"><div className={cx('h-full bg-[var(--accent)] transition-all', busy.p == null && 'w-1/3 animate-pulse')} style={busy.p != null ? { width: `${Math.round(busy.p * 100)}%` } : undefined} /></div>
+          {mode === 'local' && <div className="text-[11.5px] text-mute mt-3">Prima scanare descarcă o singură dată modulul de citire (~5 MB).</div>}
+        </div>
+      )}
+
+      {err && <div className="flex gap-2 items-start text-[13px] text-orange bg-orange/10 rounded-2xl p-3 mb-3"><AlertTriangle size={16} className="shrink-0 mt-0.5" />{err}</div>}
+
+      {rows && (
+        <div className="space-y-2.5">
+          {preview && <img src={preview} alt="" className="w-full max-h-40 object-contain rounded-2xl bg-card2" />}
+          {rows.map((r, i) => (
+            <div key={i} className={cx('rounded-2xl border p-3 space-y-2 transition-opacity', r.on ? 'border-[var(--accent)]/50 bg-card2' : 'border-line opacity-60')}>
+              <div className="flex items-center gap-2">
+                <button onClick={() => set(i, { on: !r.on })} className={cx('size-6 rounded-full border-2 grid place-items-center shrink-0', r.on ? 'bg-[var(--accent)] border-[var(--accent)]' : 'border-line')}>{r.on && <Check size={14} className="text-black" />}</button>
+                <input className={cx(inputCls, '!h-9 flex-1')} value={r.title} onChange={(e) => set(i, { title: e.target.value })} />
+                <button onClick={() => set(i, { type: r.type === 'expense' ? 'income' : 'expense' })} className={cx('num text-[13px] px-2 h-9 rounded-xl border border-line', r.type === 'income' ? 'text-green' : 'text-ink')}>{r.type === 'income' ? '+' : '−'}</button>
+                <input type="number" inputMode="decimal" step="0.01" className={cx(inputCls, '!h-9 !w-24 num text-right')} value={r.amount} onChange={(e) => set(i, { amount: Math.abs(+e.target.value) })} />
+              </div>
+              <div className="flex gap-2">
+                <select className={cx(inputCls, '!h-9 flex-1 !text-[14px]')} value={r.category} onChange={(e) => set(i, { category: e.target.value })}>{s.categories.map((c) => <option key={c}>{c}</option>)}</select>
+                <input type="date" className={cx(inputCls, '!h-9 !w-40 !text-[14px]')} value={r.date} onChange={(e) => set(i, { date: e.target.value })} />
+              </div>
+              {r.dup && <div className="text-[11.5px] text-yellow">Există deja o tranzacție de {money(r.amount)} pe {fmtDate(r.date)} — posibil duplicat.</div>}
+            </div>
+          ))}
+          <div className="flex gap-2 pt-1">
+            <Btn size="sm" icon={<Camera size={14} />} onClick={() => cam.current?.click()}>Altă poză</Btn>
+            <Btn size="sm" icon={<ImagePlus size={14} />} onClick={() => lib.current?.click()}>Altă captură</Btn>
+          </div>
+          {raw && <details className="text-[12px] text-mute"><summary>Textul citit</summary><pre className="whitespace-pre-wrap mt-2 font-mono text-[11px]">{raw}</pre></details>}
+        </div>
+      )}
+    </Sheet>
+  );
+}

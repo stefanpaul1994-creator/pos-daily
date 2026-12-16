@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from 'recharts';
-import { Eye, EyeOff, Download, Plus, Pencil, Check, Repeat, Landmark, Receipt, CreditCard, Tags, TrendingUp, TrendingDown, Target } from 'lucide-react';
+import { Eye, EyeOff, Download, Plus, Pencil, Check, Repeat, Landmark, Receipt, CreditCard, Tags, TrendingUp, TrendingDown, Target , ScanLine } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { financeStats, monthlySeries } from '../lib/insights';
 import { A } from '../lib/actions';
@@ -55,6 +55,7 @@ export default function Finance() {
       <div className="flex gap-2 mb-4">
         <Btn variant="primary" className="flex-1" icon={<Plus size={16} />} onClick={() => q('expense')}>Cheltuială</Btn>
         <Btn className="flex-1" icon={<Plus size={16} />} onClick={() => q('income')}>Venit</Btn>
+        <Btn className="!px-3.5" icon={<ScanLine size={17} />} title="Scanează bon sau captură" onClick={() => q('scan')}>{null}</Btn>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">

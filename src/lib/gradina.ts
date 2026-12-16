@@ -12,7 +12,10 @@ export const GRADINA_CONFIG = {
   projectId: 'gradina-cu-trandafiri-c2768',
   storageBucket: 'gradina-cu-trandafiri-c2768.firebasestorage.app',
   messagingSenderId: '478822078356',
+  // ID-ul aplicației web Firebase: necesar pentru Gemini (AI Logic). Gol = citirea cu AI necesită configurare.
+  appId: '',
 };
+export const GRADINA_AI_READY = !!GRADINA_CONFIG.appId;
 
 let appP: Promise<any> | null = null;
 function fb() {
@@ -22,12 +25,15 @@ function fb() {
       const app = initializeApp(GRADINA_CONFIG, 'gradina');
       const a = auth.getAuth(app);
       await auth.setPersistence(a, auth.indexedDBLocalPersistence).catch(() => {});
-      return { auth, fs, a, db: fs.getFirestore(app) };
+      return { app, auth, fs, a, db: fs.getFirestore(app) };
     })();
     appP.catch(() => (appP = null));
   }
   return appP;
 }
+
+/** Aplicația Firebase a Grădinii (folosită și pentru Gemini prin Firebase AI Logic). */
+export async function gradinaApp() { return (await fb()).app; }
 
 export async function gradinaUser(): Promise<{ email: string } | null> {
   const { a, auth } = await fb();

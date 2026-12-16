@@ -5,8 +5,9 @@ import { A } from '../lib/actions';
 import { uid } from '../lib/db';
 import { today } from '../lib/date';
 import type { CalEvent, Task } from '../lib/types';
+import { ScanSheet } from './ScanSheet';
 
-export type QuickKind = 'expense' | 'income' | 'task' | 'event' | 'note' | 'shopping' | 'fuel';
+export type QuickKind = 'expense' | 'income' | 'task' | 'event' | 'note' | 'shopping' | 'fuel' | 'scan';
 const Ctx = createContext<(k: QuickKind, initial?: Record<string, any>) => void>(() => {});
 export const useQuick = () => useContext(Ctx);
 
@@ -69,6 +70,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={open}>
       {children}
+      <ScanSheet open={kind === 'scan'} onClose={close} />
       <FormSheet open={kind === 'expense' || kind === 'income'} onClose={close} title={kind === 'income' ? 'Adaugă venit' : 'Adaugă cheltuială'}
         fields={txFields(s.categories, kind === 'income' ? 'income' : 'expense')}
         initial={{ date: t, category: kind === 'income' ? 'Salariu' : 'Alimente', ...init }}

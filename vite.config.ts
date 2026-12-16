@@ -33,9 +33,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['ocr/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: base + 'index.html',
         runtimeCaching: [
+          {
+            // modulul de citire locală (OCR): descărcat o singură dată, apoi disponibil offline
+            urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
+          },
           {
             urlPattern: /^https:\/\/(api|geocoding-api)\.open-meteo\.com\/.*/,
             handler: 'NetworkFirst',

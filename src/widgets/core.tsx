@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, CloudSun, Car, CalendarDays, ListChecks, Zap, StickyNote, Bot, Moon, Navigation, Droplets, Wind, Check, Plus, Wallet, ListPlus, Fuel, Home, Briefcase, Flower2, Flame, BellRing, ArrowRight, Send } from 'lucide-react';
+import { Sparkles, CloudSun, Car, CalendarDays, ListChecks, Zap, StickyNote, Bot, Moon, Navigation, Droplets, Wind, Check, Plus, Wallet, ListPlus, Fuel, Home, Briefcase, Flower2, Flame, BellRing, ArrowRight, Send , ScanLine } from 'lucide-react';
 import { useStore, useNow } from '../lib/store';
 import { useWeather, wmo } from '../lib/weather';
 import { dailySummary, nextEvent, todayTasks, garbageToday } from '../lib/insights';
@@ -192,6 +192,7 @@ export function useQuickActions() {
   const nav = (p?: typeof home) => (p && (p.address || p.lat != null) ? openUrl(navLinks(p).waze) : go('traffic'));
   return [
     { label: 'Cheltuială', icon: <Wallet size={18} />, color: '#FF6B00', run: () => q('expense') },
+    { label: 'Scanează', icon: <ScanLine size={18} />, color: '#FF6B00', run: () => q('scan') },
     { label: 'Sarcină', icon: <ListPlus size={18} />, color: '#0A84FF', run: () => q('task') },
     { label: 'Eveniment', icon: <CalendarDays size={18} />, color: '#30D158', run: () => q('event') },
     { label: 'Notiță', icon: <StickyNote size={18} />, color: '#FFD60A', run: () => q('note') },

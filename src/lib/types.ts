@@ -116,6 +116,7 @@ export interface Settings {
   bizTarget?: number;
   gradinaUrl: string; fumuriUrl?: string;
   gradinaLinked?: boolean; gradinaSync?: string; gradinaEmail?: string;
+  scanMode?: 'local' | 'ai'; scanAiConsent?: boolean;
   trafficEndpoint?: string;
   aiEndpoint?: string; aiConsent: boolean;
   firebaseConfig?: string; syncEnabled: boolean; lastSync?: string;
