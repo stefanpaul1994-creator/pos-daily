@@ -8,7 +8,7 @@ import type { AppState } from './types';
  */
 let appP: Promise<any> | null = null;
 
-async function fb(configJson: string) {
+export async function fb(configJson: string) {
   if (!appP) {
     appP = (async () => {
       const cfg = JSON.parse(configJson);

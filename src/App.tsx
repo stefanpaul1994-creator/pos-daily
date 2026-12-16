@@ -72,6 +72,17 @@ export default function App() {
     import('./tools/Extra').then(({ runRules }) => { let n = 0; update((d) => { n = runRules(d); }, { silent: true }); if (n) toast(`Automatizări: ${n} acțiuni`); });
   }, [ready]);
 
+  // Push cu aplicația închisă: lista de mementouri se urcă în Firestore după modificări (max. o dată la 20 s)
+  useEffect(() => {
+    if (!ready || !s.settings.ext?.pushOn || !s.settings.syncEnabled || !validConfig(s.settings.firebaseConfig)) return;
+    const t = window.setTimeout(() => {
+      import('./lib/push').then(({ uploadReminders }) => uploadReminders(s.settings.firebaseConfig!, s))
+        .then(() => localStorage.setItem('pos-push-sync', new Date().toISOString()))
+        .catch((e) => console.warn('Push: actualizare eșuată', e));
+    }, 20000);
+    return () => window.clearTimeout(t);
+  }, [ready, s.updatedAt, s.settings.ext?.pushOn]);
+
   // Sincronizare automată (dacă este configurată)
   const syncing = useRef(false);
   useEffect(() => {
@@ -171,7 +182,7 @@ function useReminders() {
       if (fired.has(id)) return;
       fired.add(id); localStorage.setItem('pos-fired', JSON.stringify([...fired].slice(-300)));
       toast(`${title} — ${body}`);
-      if (sRef.current.settings.notifications && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      if (sRef.current.settings.notifications && !sRef.current.settings.ext?.pushOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         navigator.serviceWorker?.ready.then((r) => r.showNotification(title, { body, icon: import.meta.env.BASE_URL + 'icon-192.png', tag: id })).catch(() => new Notification(title, { body }));
       }
     };

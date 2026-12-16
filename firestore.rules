@@ -5,5 +5,10 @@ service cloud.firestore {
     match /posdaily/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Notificări push: abonamentele dispozitivelor și mementourile din următoarele 14 zile.
+    match /pushq/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // _server (cheile VAPID) nu are nicio regulă: doar funcțiile de pe server îl pot citi.
   }
 }

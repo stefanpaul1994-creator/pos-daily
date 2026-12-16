@@ -147,4 +147,19 @@ firestore.rules
 
 ## Notificări
 
-Mementourile pentru evenimente, sarcini, facturi și expirări la mașină (pragurile din Setări, implicit 30/15/7/1 zile) sunt **locale**. Le primești cât timp aplicația este deschisă sau în fundal recent. Pentru notificări push cu aplicația închisă e nevoie de un server de push (Web Push / FCM), care nu este inclus.
+Mementourile pentru evenimente, sarcini, facturi și expirări la mașină (pragurile din Setări, implicit 30/15/7/1 zile) sunt **locale**. Le primești cât timp aplicația este deschisă sau în fundal recent. Pentru notificări cu aplicația închisă vezi „Notificări push” mai jos.
+
+### Notificări push (aplicația închisă)
+
+Codul serverului e în `server/functions` (Firebase Cloud Functions, regiunea europe-west1). Cheile VAPID se generează automat pe server și nu ajung niciodată în aplicație.
+
+1. Proiectul Firebase trebuie să fie pe planul **Blaze** (volumul acesta intră în nivelul gratuit).
+2. În Firebase Console → Firestore → Rules **adaugi** blocul `pushq` din `firestore.rules` la regulile existente. Nu rula `firebase deploy --only firestore:rules` dacă proiectul e folosit și de alte aplicații: ar înlocui regulile lor.
+3. De pe PC, din folderul proiectului:
+   ```bash
+   npm i -g firebase-tools
+   firebase login
+   cd server/functions && npm install && cd ../..
+   firebase deploy --only functions --project ID_PROIECT
+   ```
+4. În aplicație: Setări → Notificări → „Cu aplicația închisă” → Activează (pe fiecare dispozitiv), apoi „Trimite un test”. Pe iPhone, P•OS trebuie să fie instalat pe ecranul principal (iOS 16.4+).

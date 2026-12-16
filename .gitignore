@@ -3,3 +3,4 @@ dist
 *.zip
 .DS_Store
 public/ocr
+server/functions/node_modules

@@ -7,6 +7,7 @@ import { today } from '../lib/date';
 import { validConfig, signIn, signOut, currentUser, syncNow } from '../lib/sync';
 import { PageHeader, Card, Btn, Field, Toggle, ImagePicker, inputCls, Section, ACCENTS, cx, useToast, Pill } from '../components/ui';
 import { AddLocation } from './Weather';
+import { PushCard } from '../components/PushCard';
 import { initialState } from '../lib/defaults';
 import type { Accent, AppState } from '../lib/types';
 import { ZILE } from '../lib/date';
@@ -80,6 +81,7 @@ export default function Settings() {
             <Toggle checked={st.notifications} onChange={async (v) => { if (v && typeof Notification !== 'undefined') { const r = await Notification.requestPermission(); if (r !== 'granted') { toast('Permisiune refuzată de sistem', 'error'); return; } } set((x) => { x.notifications = v; }); }} label="Notificări de sistem" hint="Reminder-uri pentru evenimente și sarcini cât timp aplicația este deschisă. Pe iPhone: aplicația trebuie instalată pe ecranul principal (iOS 16.4+)." />
             <Field label="Avertizări expirare (zile înainte)" hint="Pentru RCA, ITP, rovinietă, revizii, garanții"><input className={inputCls} defaultValue={st.alertDays.join(', ')} onBlur={(e) => set((x) => { const a = e.target.value.split(/[,\s]+/).map(Number).filter((n) => n > 0).sort((p, q) => q - p); x.alertDays = a.length ? a : [30, 15, 7, 1]; })} /></Field>
           </Card>
+          <PushCard />
         </Section>
 
         <Section title={<span className="flex items-center gap-1.5" id="links"><Link2 size={13} />Scurtături</span>}>

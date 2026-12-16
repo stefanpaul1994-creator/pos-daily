@@ -1,0 +1,3 @@
+{
+  "functions": { "source": "server/functions", "runtime": "nodejs20" }
+}
