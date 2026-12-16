@@ -69,6 +69,8 @@ export interface BizEvent {
   id: ID; title: string; client?: string; phone?: string; date: string; guests?: number; total?: number;
   advanceDue?: number; advancePaid?: number; paid?: number; contractSigned: boolean; staffConfirmed: boolean;
   status: 'optiune' | 'rezervat' | 'finalizat' | 'anulat'; notes?: string;
+  /** evenimente preluate din aplicația Grădinii (doar citire) */
+  source?: 'gradina'; time?: string; rawStatus?: string;
 }
 export interface BizTx { id: ID; type: 'income' | 'expense'; amount: number; title: string; date: string; eventId?: ID }
 
@@ -113,6 +115,7 @@ export interface Settings {
   monthlyBudget?: number;
   bizTarget?: number;
   gradinaUrl: string; fumuriUrl?: string;
+  gradinaLinked?: boolean; gradinaSync?: string; gradinaEmail?: string;
   trafficEndpoint?: string;
   aiEndpoint?: string; aiConsent: boolean;
   firebaseConfig?: string; syncEnabled: boolean; lastSync?: string;
@@ -149,6 +152,8 @@ export interface AppState {
   warranties: Warranty[];
   projects: HomeProject[];
   biz: BizEvent[];
+  /** copie locală a evenimentelor din aplicația Grădinii */
+  bizRemote?: BizEvent[];
   bizTx: BizTx[];
   health: HealthLog[];
   goals: Goal[];

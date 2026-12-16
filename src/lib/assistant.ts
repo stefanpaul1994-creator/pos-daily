@@ -1,6 +1,6 @@
 import type { AppState } from './types';
 import { addDays, daysUntil, expandEvents, fmtDate, monthKey, nextAnniversary, nextWeekend, parse, today, zile, ZILE, ageText, addMonths, nextSalary, nextChristmas } from './date';
-import { carExpiries, dailySummary, financeStats, todayTasks, garbageToday } from './insights';
+import { carExpiries, dailySummary, financeStats, todayTasks, garbageToday, allBiz } from './insights';
 import { money, sum } from './format';
 import { fetchWeather, wmo } from './weather';
 
@@ -11,7 +11,7 @@ const has = (q: string, ...w: string[]) => w.some((x) => q.includes(x));
 
 function evList(s: AppState, from: string, to: string) {
   const ev = expandEvents(s.events, from, to);
-  const bz = s.biz.filter((b) => b.status !== 'anulat' && b.date >= from && b.date <= to);
+  const bz = allBiz(s).filter((b) => b.status !== 'anulat' && b.date >= from && b.date <= to);
   const lines = [
     ...ev.map((e) => `• ${from === to ? '' : `${ZILE[parse(e.occ).getDay()]} ${fmtDate(e.occ)} — `}${e.allDay ? 'toată ziua' : e.start || ''} ${e.title}`.replace(/\s+/g, ' ')),
     ...bz.map((b) => `• ${fmtDate(b.date)} — Grădina: ${b.title}${b.guests ? ` (${b.guests} invitați)` : ''}`),
@@ -120,7 +120,7 @@ export async function askLocal(s: AppState, question: string): Promise<AiAnswer 
   }
 
   if (has(q, 'gradin', 'eveniment', 'invitat')) {
-    const up = s.biz.filter((b) => b.status !== 'anulat' && b.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+    const up = allBiz(s).filter((b) => b.status !== 'anulat' && b.date >= t).sort((a, b) => a.date.localeCompare(b.date));
     if (!up.length) return { text: 'Nu ai evenimente viitoare înregistrate pentru Grădina cu Trandafiri.', route: 'business', local: true };
     const b = up[0];
     return { text: `Următorul eveniment la Grădină: ${b.title}, ${fmtDate(b.date, { weekday: true })} (peste ${zile(daysUntil(b.date))})${b.guests ? `, ${b.guests} invitați` : ''}.\nTotal evenimente viitoare: ${up.length}.`, route: 'business', local: true };

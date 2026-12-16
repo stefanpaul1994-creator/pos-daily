@@ -1,7 +1,7 @@
 import { Wallet, Car, Users, Home, Flower2, HeartPulse, Target, Timer, EyeOff, Eye, Shuffle, FolderKanban, Images } from 'lucide-react';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
-import { carExpiries, countdownDate, financeStats, homeDue, garbageToday } from '../lib/insights';
+import { carExpiries, countdownDate, financeStats, homeDue, garbageToday, allBiz } from '../lib/insights';
 import { ageText, daysUntil, diffDays, fmtDate, today, zile, relDay } from '../lib/date';
 import { pct, sum } from '../lib/format';
 import { Head, type WP } from './core';
@@ -99,7 +99,7 @@ export function HomeW({ size, accent }: WP) {
 
 export function BusinessW({ size, accent }: WP) {
   const { s } = useStore();
-  const up = s.biz.filter((b) => b.status !== 'anulat' && b.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
+  const up = allBiz(s).filter((b) => b.status !== 'anulat' && b.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
   const n = up[0]; const y = today().slice(0, 4);
   const yearInc = sum(s.biz.filter((b) => b.date.startsWith(y) && b.status !== 'anulat'), (b) => (b.paid || 0) + (b.advancePaid || 0)) + sum(s.bizTx.filter((t) => t.type === 'income' && t.date.startsWith(y)), (t) => t.amount);
   return (

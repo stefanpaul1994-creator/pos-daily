@@ -4,6 +4,9 @@ import { sum, money } from './format';
 import type { Weather } from './weather';
 import { rainFrom } from './weather';
 
+/** Evenimentele Grădinii: introduse manual + preluate din aplicația Grădinii (doar citire). */
+export const allBiz = (s: AppState) => [...s.biz, ...(s.bizRemote || [])];
+
 export function financeStats(s: AppState, month = monthKey(today())) {
   const txs = s.txs.filter((t) => monthKey(t.date) === month);
   const income = sum(txs.filter((t) => t.type === 'income'), (t) => t.amount);
@@ -81,7 +84,7 @@ export function computeAlerts(s: AppState): Alert[] {
   }
   const overdue = s.tasks.filter((t) => !t.done && !t.archived && t.due && t.due < today());
   if (overdue.length) out.push({ id: `tasks:overdue:${today()}:${overdue.length}`, title: 'Sarcini restante', body: `${overdue.length} ${overdue.length === 1 ? 'sarcină restantă' : 'sarcini restante'}`, level: 'warn', route: 'tasks' });
-  for (const b of s.biz.filter((b) => b.status !== 'anulat' && b.status !== 'finalizat')) {
+  for (const b of allBiz(s).filter((b) => b.status !== 'anulat' && b.status !== 'finalizat' && !(b.source === 'gradina' && b.status === 'optiune'))) {
     const d = daysUntil(b.date);
     if (d < 0 || d > 30) continue;
     const issues = [!b.contractSigned && 'contract nesemnat', !b.staffConfirmed && 'personal neconfirmat', (b.advanceDue || 0) > (b.advancePaid || 0) && 'avans neîncasat'].filter(Boolean);
@@ -168,11 +171,11 @@ export function dailySummary(s: AppState, w: Weather | null): string[] {
   if (g >= 1 && g <= 5) {
     const sat = nextWeekend(); const sun = addDays(sat, 1);
     const wk = expandEvents(s.events, sat, sun).filter((e) => e.important || e.cat === 'gradina');
-    const bz = s.biz.filter((b) => b.status !== 'anulat' && b.date >= sat && b.date <= sun);
+    const bz = allBiz(s).filter((b) => b.status !== 'anulat' && b.date >= sat && b.date <= sun);
     const n = wk.length + bz.length;
     if (n) out.push(`${n === 1 ? 'O activitate importantă' : `${n} activități importante`} pentru weekend.`);
   }
-  const biz = s.biz.filter((b) => b.status === 'rezervat' && daysUntil(b.date) >= 0 && daysUntil(b.date) <= 7).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const biz = allBiz(s).filter((b) => b.status === 'rezervat' && daysUntil(b.date) >= 0 && daysUntil(b.date) <= 7).sort((a, b) => a.date.localeCompare(b.date))[0];
   if (biz) out.push(`Grădina: ${biz.title} ${daysUntil(biz.date) === 0 ? 'astăzi' : `${ZILE[parse(biz.date).getDay()].toLowerCase()}`}${biz.guests ? `, ${biz.guests} invitați` : ''}.`);
   const sh = s.shopping.filter((x) => !x.done).length;
   if (sh && (now.getHours() >= 16 || g === 6)) out.push(`Pe lista de cumpărături sunt ${sh === 1 ? 'un produs' : `${sh} produse`}.`);

@@ -1,3 +1,4 @@
+import { allBiz } from '../lib/insights';
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Plus, Upload, Repeat, Bell, MapPin, CalendarDays } from 'lucide-react';
@@ -44,7 +45,7 @@ export default function CalendarPage() {
   const gridStart = addDays(month, -startOffset);
   const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
   const occ = useMemo(() => expandEvents(events, days[0], days[41]), [events, month]);
-  const bizOcc = s.biz.filter((b) => b.status !== 'anulat');
+  const bizOcc = allBiz(s).filter((b) => b.status !== 'anulat');
   const byDay = useMemo(() => { const m: Record<string, typeof occ> = {}; occ.forEach((e) => (m[e.occ] ||= []).push(e)); return m; }, [occ]);
   const dayEvents = expandEvents(events, sel, sel);
   const dayBiz = bizOcc.filter((b) => b.date === sel);

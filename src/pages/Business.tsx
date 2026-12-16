@@ -1,14 +1,17 @@
-import { useState } from 'react';
-import { Plus, ExternalLink, Users, FileSignature, UserCheck, Wallet, TrendingUp, TrendingDown, Target, Database, CalendarDays } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Plus, ExternalLink, Users, FileSignature, UserCheck, Wallet, TrendingUp, TrendingDown, Target, Database, CalendarDays, RefreshCw, LogOut, Link2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useWeather, wmo } from '../lib/weather';
 import { daysUntil, fmtDate, today, zile } from '../lib/date';
 import { money, pct, sum } from '../lib/format';
 import { openUrl } from '../lib/router';
 import { uid } from '../lib/db';
-import { PageHeader, Card, IconBtn, Btn, FormSheet, Section, Row, Ring, Pill, Empty, NeedsConfig, Money, cx, AnimNum } from '../components/ui';
+import { PageHeader, Card, IconBtn, Btn, FormSheet, Section, Row, Ring, Pill, Empty, Money, cx, AnimNum } from '../components/ui';
 import { WeatherIcon } from '../components/WeatherIcon';
 import type { BizEvent, BizTx } from '../lib/types';
+import { allBiz } from '../lib/insights';
+import { fetchGradinaEvents, gradinaErrorText, gradinaSignIn, gradinaSignOut, gradinaUser } from '../lib/gradina';
+import { useToast } from '../components/ui';
 
 const STATUS: Record<string, [string, string]> = { optiune: ['Opțiune', '#8E8E93'], rezervat: ['Rezervat', '#FF6B00'], finalizat: ['Finalizat', '#30D158'], anulat: ['Anulat', '#FF453A'] };
 
@@ -18,14 +21,44 @@ export default function Business() {
   const [sheet, setSheet] = useState<null | { k: 'ev' | 'tx' | 'target'; item?: any }>(null);
   const close = () => setSheet(null);
   const t = today(); const y = t.slice(0, 4); const m = t.slice(0, 7);
-  const active = s.biz.filter((b) => b.status !== 'anulat');
+  const toast = useToast();
+  const [gr, setGr] = useState<{ busy: boolean; err?: string }>({ busy: false });
+  const linked = !!s.settings.gradinaLinked;
+
+  async function pull(interactive: boolean) {
+    setGr({ busy: true });
+    try {
+      let u = await gradinaUser();
+      if (!u && interactive) u = await gradinaSignIn();
+      if (!u) { setGr({ busy: false, err: interactive ? undefined : 'Sesiunea a expirat. Conectează-te din nou.' }); return; }
+      const ev = await fetchGradinaEvents();
+      update((d) => { d.bizRemote = ev; d.settings.gradinaLinked = true; d.settings.gradinaSync = new Date().toISOString(); d.settings.gradinaEmail = u!.email || undefined; }, { silent: true });
+      setGr({ busy: false });
+      if (interactive) toast(`Preluate ${ev.length} evenimente din Grădină`);
+    } catch (e) { setGr({ busy: false, err: gradinaErrorText(e) }); }
+  }
+  async function unlink() {
+    await gradinaSignOut().catch(() => {});
+    update((d) => { d.bizRemote = []; d.settings.gradinaLinked = false; d.settings.gradinaSync = undefined; d.settings.gradinaEmail = undefined; });
+  }
+  useEffect(() => {
+    if (!linked) return;
+    const stale = !s.settings.gradinaSync || Date.now() - new Date(s.settings.gradinaSync).getTime() > 10 * 60000;
+    if (stale && navigator.onLine) pull(false);
+    const h = () => pull(false);
+    window.addEventListener('pos:refresh', h);
+    return () => window.removeEventListener('pos:refresh', h);
+  }, [linked]);
+
+  const active = allBiz(s).filter((b) => b.status !== 'anulat');
   const upcoming = active.filter((b) => b.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
   const yearEv = active.filter((b) => b.date.startsWith(y));
   const monthEv = active.filter((b) => b.date.startsWith(m));
   const advToCollect = sum(upcoming, (b) => Math.max(0, (b.advanceDue || 0) - (b.advancePaid || 0)));
-  const unsigned = upcoming.filter((b) => !b.contractSigned);
-  const staff = upcoming.filter((b) => !b.staffConfirmed);
+  const firm = upcoming.filter((b) => b.status === 'rezervat' || !b.source);
+  const unsigned = firm.filter((b) => !b.contractSigned);
+  const staff = firm.filter((b) => !b.staffConfirmed);
   const income = sum(yearEv, (b) => (b.advancePaid || 0) + (b.paid || 0)) + sum(s.bizTx.filter((x) => x.type === 'income' && x.date.startsWith(y)), (x) => x.amount);
   const expenses = sum(s.bizTx.filter((x) => x.type === 'expense' && x.date.startsWith(y)), (x) => x.amount);
   const contracted = sum(yearEv, (b) => b.total || 0);
@@ -41,10 +74,10 @@ export default function Business() {
       </>} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <Card className="col-span-2" onClick={next ? () => setSheet({ k: 'ev', item: next }) : undefined}>
+        <Card className="col-span-2" onClick={next ? () => (next.source ? openUrl(s.settings.gradinaUrl) : setSheet({ k: 'ev', item: next })) : undefined}>
           <div className="text-[12px] text-mute uppercase tracking-wider">Următorul eveniment</div>
           {next ? <>
-            <div className="text-[22px] font-semibold mt-1 truncate">{next.title}</div>
+            <div className="text-[22px] font-semibold mt-1 truncate">{next.title}{next.client ? '' : ''}</div>
             <div className="text-[14px] text-mute">{fmtDate(next.date, { weekday: true, year: true })}{next.client ? ` · ${next.client}` : ''}</div>
             <div className="flex gap-6 mt-3">
               <div><div className="num text-[30px] font-semibold text-[var(--accent)] leading-none"><AnimNum value={daysUntil(next.date)} /></div><div className="text-[11px] text-mute">zile rămase</div></div>
@@ -74,14 +107,14 @@ export default function Business() {
           <div className="space-y-2">{upcoming.map((b) => {
             const w = wx.data?.daily.find((d) => d.date === b.date);
             return (
-              <Row key={b.id} onClick={() => setSheet({ k: 'ev', item: b })}>
+              <Row key={b.id} onClick={() => (b.source ? openUrl(s.settings.gradinaUrl) : setSheet({ k: 'ev', item: b }))}>
                 <div className="text-center w-12 shrink-0"><div className="num text-[20px] font-semibold leading-none">{b.date.slice(8)}</div><div className="text-[10px] text-mute uppercase">{fmtDate(b.date).split(' ')[1]}</div></div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{b.title}</div>
-                  <div className="text-[12px] text-mute flex gap-2 flex-wrap items-center"><span className="flex items-center gap-0.5"><Users size={11} />{b.guests ?? '—'}</span>{b.total ? <span>{money(b.total, P)}</span> : null}{!b.contractSigned && <span className="text-orange">contract nesemnat</span>}{!b.staffConfirmed && <span className="text-yellow">personal neconfirmat</span>}</div>
+                  <div className="font-medium truncate">{b.title}{b.client ? <span className="text-mute font-normal"> · {b.client}</span> : null}</div>
+                  <div className="text-[12px] text-mute flex gap-2 flex-wrap items-center"><span className="flex items-center gap-0.5"><Users size={11} />{b.guests ?? '—'}</span>{b.total ? <span>{money(b.total, P)}</span> : null}{b.source && b.paid ? <span className="text-green">încasat {money(b.paid, P)}</span> : null}{b.source && <span className="text-blue">Grădina</span>}{!b.contractSigned && b.status !== 'optiune' && <span className="text-orange">contract nesemnat</span>}{!b.staffConfirmed && <span className="text-yellow">personal neconfirmat</span>}</div>
                 </div>
                 {w && <div className="flex flex-col items-center text-[11px] num"><WeatherIcon code={w.code} size={18} /><span>{Math.round(w.max)}° · {w.precipProb}%</span></div>}
-                <Pill color={STATUS[b.status][1]}>{STATUS[b.status][0]}</Pill>
+                <Pill color={STATUS[b.status][1]}>{b.source && b.rawStatus === 'cerere' ? 'Cerere' : b.source && b.rawStatus === 'asteptare' ? 'În așteptare' : STATUS[b.status][0]}</Pill>
               </Row>
             );
           })}{!upcoming.length && <Empty title="Niciun eveniment viitor" />}</div>
@@ -95,10 +128,21 @@ export default function Business() {
               <Row key={x.id} className="!py-2.5" onClick={() => setSheet({ k: 'tx', item: x })}><div className="flex-1"><div className="text-[14px]">{x.title}</div><div className="text-[11.5px] text-mute">{fmtDate(x.date, { year: true })}</div></div><span className={cx('num', x.type === 'income' && 'text-green')}>{x.type === 'income' ? '+' : '−'}{money(x.amount, P)}</span></Row>
             ))}{!s.bizTx.length && <div className="text-[13px] text-mute px-1">Avansurile și plățile evenimentelor se contorizează automat din fișa evenimentului.</div>}</div>
           </Section>
-          <Section title="Conexiune aplicație existentă">
+          <Section title="Conexiune aplicație Grădina">
             <Card>
-              <div className="flex items-start gap-3"><Database size={18} className="text-orange mt-0.5" /><div className="flex-1 text-[13px] text-mute">Datele pot fi preluate automat din baza Firebase a aplicației Grădinii (proiect <span className="num text-ink">gradina-cu-trandafiri-c2768</span>), cu autentificarea contului de administrator și cu domeniul P•OS adăugat ca autorizat.</div></div>
-              <div className="flex gap-2 mt-3 flex-wrap"><NeedsConfig /><Btn size="sm" icon={<ExternalLink size={14} />} onClick={() => openUrl(s.settings.gradinaUrl)}>Deschide aplicația</Btn></div>
+              <div className="flex items-start gap-3"><Database size={18} className={cx('mt-0.5', linked ? 'text-green' : 'text-orange')} /><div className="flex-1 text-[13px] text-mute">
+                {linked
+                  ? <>Conectat{s.settings.gradinaEmail ? <> ca <span className="text-ink">{s.settings.gradinaEmail}</span></> : null}. {(s.bizRemote || []).length} evenimente preluate (doar citire). Ultima sincronizare: <span className="num text-ink">{s.settings.gradinaSync ? fmtDate(s.settings.gradinaSync.slice(0, 10)) + ' ' + new Date(s.settings.gradinaSync).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '—'}</span>. Evenimentele se modifică în aplicația Grădinii.</>
+                  : <>Preia automat evenimentele, invitații, plățile, contractele și personalul din aplicația Grădinii (proiect <span className="num text-ink">gradina-cu-trandafiri-c2768</span>). Te conectezi cu contul Google de administrator; P•OS doar citește, nu modifică nimic.</>}
+              </div></div>
+              {gr.err && <div className="text-[12.5px] text-red mt-2">{gr.err}</div>}
+              <div className="flex gap-2 mt-3 flex-wrap">
+                {linked
+                  ? <><Btn size="sm" variant="primary" icon={<RefreshCw size={14} className={gr.busy ? 'animate-spin' : ''} />} onClick={() => pull(true)}>{gr.busy ? 'Se sincronizează…' : 'Sincronizează'}</Btn><Btn size="sm" icon={<LogOut size={14} />} onClick={unlink}>Deconectează</Btn></>
+                  : <Btn size="sm" variant="primary" icon={<Link2 size={14} />} onClick={() => pull(true)}>{gr.busy ? 'Se conectează…' : 'Conectează cu Google'}</Btn>}
+                <Btn size="sm" icon={<ExternalLink size={14} />} onClick={() => openUrl(s.settings.gradinaUrl)}>Deschide aplicația</Btn>
+              </div>
+              <div className="text-[11.5px] text-mute mt-2">Sumele de încasat se calculează în aplicația Grădinii; aici apar plățile deja înregistrate.</div>
             </Card>
           </Section>
         </div>
