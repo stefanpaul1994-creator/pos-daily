@@ -145,8 +145,21 @@ export function parseText(text: string, s: AppState, todayIso: string): ScanItem
   return out.slice(0, 30);
 }
 
+/** Soldul contului dintr-o captură bancară (ex. „Sold disponibil”, „CURRENT ACCOUNT … 9.608,42 RON”). */
+export function findBalance(text: string): number | null {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const i = lines.findIndex((l) => /sold|disponibil|balance|current account|cont curent|available/i.test(l));
+  if (i < 0) return null;
+  for (const l of lines.slice(i, i + 6)) {
+    const n = noDates(l).replace(/\bRO\d{2}[A-Z]{4}[0-9A-Z]+\b/g, ' '); // fără IBAN
+    const m = n.match(AMT);
+    if (m && !m[1]) return toNumber(m[2]);
+  }
+  return null;
+}
+
 // ——— AI (Gemini prin Firebase AI Logic, proiectul Grădinii) ———
-export async function aiScan(base64: string, s: AppState, todayIso: string): Promise<ScanItem[]> {
+export async function aiScan(base64: string, s: AppState, todayIso: string): Promise<{ items: ScanItem[]; balance: number | null }> {
   const { gradinaApp, gradinaUser, gradinaSignIn } = await import('./gradina');
   const app = await gradinaApp();
   // Gemini acceptă doar cereri de la utilizatori autentificați în proiectul Grădinii
@@ -155,19 +168,23 @@ export async function aiScan(base64: string, s: AppState, todayIso: string): Pro
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   const prompt = `Imaginea este o captură din aplicația de mobile banking, un bon fiscal sau o factură (România, lei). Data de azi: ${todayIso}.
 Extrage tranzacțiile. Pentru bon/factură: o singură tranzacție cu TOTALUL de plată. Pentru captură bancară: fiecare tranzacție vizibilă (ignoră soldul).
-Răspunde DOAR cu JSON: [{"date":"YYYY-MM-DD","title":"comerciant sau descriere scurtă","amount":123.45,"type":"expense|income","category":"una din: ${s.categories.join(', ')}"}]`;
+Dacă se vede soldul contului, pune-l în "balance" (altfel null).
+Răspunde DOAR cu JSON: {"balance":null,"transactions":[{"date":"YYYY-MM-DD","title":"comerciant exact ca în imagine","amount":123.45,"type":"expense|income","category":"una din: ${s.categories.join(', ')}"}]}`;
   let lastErr: any;
   for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
     try {
       const m = getGenerativeModel(ai, { model, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
       const r = await m.generateContent([prompt, { type: 'inlineData' as const, inlineData: { mimeType: 'image/jpeg', data: base64 } }]);
-      const arr = JSON.parse(r.response.text());
-      return (Array.isArray(arr) ? arr : [arr]).map((x: any) => {
+      const j = JSON.parse(r.response.text());
+      const arr = Array.isArray(j) ? j : Array.isArray(j.transactions) ? j.transactions : [j];
+      const balance = typeof j.balance === 'number' ? Math.abs(j.balance) : null;
+      const items = arr.map((x: any) => {
         const type: 'expense' | 'income' = x.type === 'income' ? 'income' : 'expense';
         const title = String(x.title || 'Tranzacție').slice(0, 40);
         const cat = s.categories.includes(x.category) ? x.category : guessCategory(title, s, type);
         return { amount: Math.abs(+x.amount || 0), title, date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : todayIso, type, category: cat };
-      }).filter((x) => x.amount > 0);
+      }).filter((x: ScanItem) => x.amount > 0);
+      return { items, balance };
     } catch (e) { lastErr = e; }
   }
   throw lastErr;

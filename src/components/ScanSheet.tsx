@@ -5,7 +5,7 @@ import { useStore } from '../lib/store';
 import { A } from '../lib/actions';
 import { today, fmtDate } from '../lib/date';
 import { money } from '../lib/format';
-import { aiScan, fileToJpeg, ocrLocal, parseText, type ScanItem } from '../lib/scan';
+import { aiScan, fileToJpeg, findBalance, ocrLocal, parseText, type ScanItem } from '../lib/scan';
 import { GRADINA_AI_READY } from '../lib/gradina';
 
 type Row = ScanItem & { on: boolean; dup: boolean };
@@ -19,9 +19,10 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [preview, setPreview] = useState<string | null>(null);
   const [raw, setRaw] = useState('');
   const [err, setErr] = useState('');
+  const [bal, setBal] = useState<number | null>(null);
   const cam = useRef<HTMLInputElement>(null); const lib = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { if (!open) { setRows(null); setPreview(null); setRaw(''); setErr(''); setBusy(null); } }, [open]);
+  useEffect(() => { if (!open) { setBal(null); setRows(null); setPreview(null); setRaw(''); setErr(''); setBusy(null); } }, [open]);
 
   const setMode = (m: 'local' | 'ai') => {
     if (m === 'ai' && !GRADINA_AI_READY) { toast('Citirea cu AI necesită configurare: serviciul Gemini (Firebase AI Logic) nu este activat încă în proiectul Grădinii.', 'error'); return; }
@@ -35,27 +36,28 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
   async function handle(file?: File | null) {
     if (!file) return;
-    setErr(''); setRows(null); setRaw('');
+    setErr(''); setRows(null); setRaw(''); setBal(null);
     try {
       setBusy({ label: 'Pregătesc imaginea…' });
       const { blob, base64 } = await fileToJpeg(file);
       setPreview(URL.createObjectURL(blob));
-      let items: ScanItem[];
+      let items: ScanItem[]; let b: number | null = null;
       if (mode === 'ai') {
         setBusy({ label: 'Citesc cu AI…' });
-        items = await aiScan(base64, s, today());
+        const res = await aiScan(base64, s, today()); items = res.items; b = res.balance;
       } else {
         setBusy({ label: 'Citesc textul pe telefon…', p: 0 });
         const text = await ocrLocal(blob, (p) => setBusy({ label: 'Citesc textul pe telefon…', p }));
         setRaw(text);
-        items = parseText(text, s, today());
+        items = parseText(text, s, today()); b = findBalance(text);
       }
       const r = items.map((x) => {
         const dup = s.txs.some((t) => t.date === x.date && Math.abs(t.amount - x.amount) < 0.01 && t.type === x.type);
         return { ...x, on: !dup, dup };
       });
       setRows(r);
-      if (!r.length) setErr(mode === 'local' ? 'Nu am găsit nicio sumă. Încearcă o poză mai clară sau citirea cu AI.' : 'Nu am găsit nicio tranzacție în imagine.');
+      setBal(b);
+      if (!r.length && b == null) setErr(mode === 'local' ? 'Nu am găsit nicio sumă. Încearcă o poză mai clară sau citirea cu AI.' : 'Nu am găsit nicio tranzacție în imagine.');
     } catch (e: any) {
       const msg = String(e?.message || e);
       setErr(mode === 'ai'
@@ -69,7 +71,7 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const save = () => {
     update((d) => { chosen.forEach((r) => A.addTx(d, { type: r.type, amount: r.amount, title: r.title || r.category, category: r.category, date: r.date, note: 'Scanat' })); });
     toast(chosen.length === 1 ? 'Tranzacție adăugată' : `${chosen.length} tranzacții adăugate`);
-    onClose();
+    if (bal != null) setRows([]); else onClose(); // rămâne deschis ca să poți actualiza soldul
   };
 
   return (
@@ -100,6 +102,17 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
       )}
 
       {err && <div className="flex gap-2 items-start text-[13px] text-orange bg-orange/10 rounded-2xl p-3 mb-3"><AlertTriangle size={16} className="shrink-0 mt-0.5" />{err}</div>}
+
+      {bal != null && Math.abs(bal - s.balance) >= 0.01 && (
+        <div className="rounded-2xl border border-[var(--accent)]/50 bg-card2 p-3 mb-3">
+          <div className="text-[13px] text-mute">Soldul din captură</div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <div className="flex-1"><span className="num text-[20px] font-semibold">{money(bal)}</span><span className="text-[12px] text-mute"> · în P•OS: {money(s.balance)}</span></div>
+            <Btn size="sm" variant="primary" onClick={() => { update((d) => { d.balance = bal; }); toast('Sold actualizat'); setBal(null); if (!rows?.length) onClose(); }}>Actualizează</Btn>
+          </div>
+          {rows?.some((r) => r.on) && <div className="text-[11.5px] text-mute mt-1.5">Dacă soldul din captură include deja tranzacțiile de mai jos, adaugă-le întâi, apoi actualizează soldul.</div>}
+        </div>
+      )}
 
       {rows && (
         <div className="space-y-2.5">
