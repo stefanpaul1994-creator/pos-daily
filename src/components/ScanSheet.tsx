@@ -26,7 +26,7 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const setMode = (m: 'local' | 'ai') => {
     if (m === 'ai' && !GRADINA_AI_READY) { toast('Citirea cu AI necesită configurare: serviciul Gemini (Firebase AI Logic) nu este activat încă în proiectul Grădinii.', 'error'); return; }
     if (m === 'ai' && !s.settings.scanAiConsent) {
-      if (!confirm('Citirea cu AI trimite imaginea (sume, comercianți, eventual numele tău) către Google Gemini, prin proiectul Firebase al Grădinii, doar când apeși Scanează. Imaginea nu este păstrată în P•OS. Ești de acord?')) return;
+      if (!confirm('Citirea cu AI trimite imaginea (sume, comercianți, eventual numele tău) către Google Gemini, prin proiectul Firebase al Grădinii, doar când alegi o poză. Este nevoie de conectarea cu contul Google al Grădinii. Ești de acord?')) return;
       update((d) => { d.settings.scanAiConsent = true; d.settings.scanMode = 'ai'; });
       return;
     }
@@ -59,7 +59,7 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
     } catch (e: any) {
       const msg = String(e?.message || e);
       setErr(mode === 'ai'
-        ? (/api-not-enabled|AI Logic|PERMISSION_DENIED|403/i.test(msg) ? 'Serviciul Gemini nu este activat în proiectul Firebase al Grădinii (AI Logic).' : 'Citirea cu AI a eșuat: ' + msg)
+        ? (/Conectează-te/.test(msg) ? msg : /popup-closed|cancelled-popup/.test(msg) ? 'Conectarea a fost anulată.' : /401|unauth/i.test(msg) ? 'Gemini cere conectarea cu contul Grădinii. Conectează-te din More → Grădina cu Trandafiri.' : 'Citirea cu AI a eșuat: ' + msg)
         : 'Citirea a eșuat: ' + msg);
     } finally { setBusy(null); }
   }

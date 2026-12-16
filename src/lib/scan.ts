@@ -123,15 +123,17 @@ export function parseText(text: string, s: AppState, todayIso: string): ScanItem
 
 // ——— AI (Gemini prin Firebase AI Logic, proiectul Grădinii) ———
 export async function aiScan(base64: string, s: AppState, todayIso: string): Promise<ScanItem[]> {
-  const { gradinaApp } = await import('./gradina');
+  const { gradinaApp, gradinaUser, gradinaSignIn } = await import('./gradina');
   const app = await gradinaApp();
+  // Gemini acceptă doar cereri de la utilizatori autentificați în proiectul Grădinii
+  if (!(await gradinaUser())) { const u = await gradinaSignIn(); if (!u) throw new Error('Conectează-te cu Google (contul Grădinii) pentru citirea cu AI.'); }
   const { getAI, getGenerativeModel, GoogleAIBackend } = await import('firebase/ai');
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   const prompt = `Imaginea este o captură din aplicația de mobile banking, un bon fiscal sau o factură (România, lei). Data de azi: ${todayIso}.
 Extrage tranzacțiile. Pentru bon/factură: o singură tranzacție cu TOTALUL de plată. Pentru captură bancară: fiecare tranzacție vizibilă (ignoră soldul).
 Răspunde DOAR cu JSON: [{"date":"YYYY-MM-DD","title":"comerciant sau descriere scurtă","amount":123.45,"type":"expense|income","category":"una din: ${s.categories.join(', ')}"}]`;
   let lastErr: any;
-  for (const model of ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash']) {
+  for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
     try {
       const m = getGenerativeModel(ai, { model, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
       const r = await m.generateContent([prompt, { type: 'inlineData' as const, inlineData: { mimeType: 'image/jpeg', data: base64 } }]);

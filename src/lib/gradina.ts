@@ -13,7 +13,7 @@ export const GRADINA_CONFIG = {
   storageBucket: 'gradina-cu-trandafiri-c2768.firebasestorage.app',
   messagingSenderId: '478822078356',
   // ID-ul aplicației web Firebase: necesar pentru Gemini (AI Logic). Gol = citirea cu AI necesită configurare.
-  appId: '',
+  appId: '1:478822078356:web:518086347d25ebdfbe6181',
 };
 export const GRADINA_AI_READY = !!GRADINA_CONFIG.appId;
 
