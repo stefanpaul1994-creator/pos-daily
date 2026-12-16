@@ -45,7 +45,7 @@ export interface Bill {
   consumption?: number; unit?: string; history: { month: string; amount: number; consumption?: number }[];
 }
 export interface Subscription { id: ID; name: string; amount: number; cycle: 'monthly' | 'yearly'; nextDate: string; active: boolean; category?: string }
-export interface Mortgage { bank?: string; principal: number; remaining: number; payment: number; rate: number; paymentDay: number; endDate?: string; lastPaid?: string }
+export interface Mortgage { bank?: string; principal: number; remaining: number; payment: number; rate: number; paymentDay: number; endDate?: string; lastPaid?: string; myShare?: number }
 
 export interface CarDoc { key: string; label: string; expires?: string }
 export interface CarService { key: string; label: string; lastDate?: string; lastKm?: number; nextDate?: string; nextKm?: number }

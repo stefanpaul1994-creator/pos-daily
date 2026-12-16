@@ -85,10 +85,11 @@ export default function Finance() {
               <div className="text-[12px] text-mute">Credit ipotecar</div>
               {m ? <>
                 <div className="text-[15px]">Rată: <Money value={m.payment} animated={false} className="font-semibold" /> <span className="text-mute text-[12px]">pe {m.paymentDay}</span></div>
+                {m.myShare != null && m.myShare !== m.payment && <div className="text-[13px] text-mute">Partea ta: <Money value={m.myShare} animated={false} className="text-ink" /></div>}
                 <div className="text-[13px] text-mute">Rămas: <Money value={m.remaining} animated={false} className="text-ink" /> · {Math.round(f.mortgageProgress! * 100)}% rambursat</div>
               </> : <div className="text-[14px] text-[var(--accent)]">Configurează creditul</div>}
             </div>
-            {m && <Btn size="sm" onClick={(e) => { e.stopPropagation(); if (!confirm(`Înregistrezi plata ratei de ${money(m.payment)}?`)) return; update((d) => { const mm = d.mortgage!; const interest = (mm.remaining * mm.rate) / 100 / 12; mm.remaining = Math.max(0, mm.remaining - Math.max(0, mm.payment - interest)); mm.lastPaid = today(); A.addTx(d, { type: 'expense', amount: mm.payment, category: 'Credit', title: 'Rată credit ipotecar', date: today() }); }); toast('Rată înregistrată'); }}>Plătește rata</Btn>}
+            {m && <Btn size="sm" onClick={(e) => { e.stopPropagation(); const mine = m.myShare != null && m.myShare >= 0 ? Math.min(m.myShare, m.payment) : m.payment; if (!confirm(mine !== m.payment ? `Înregistrezi rata de ${money(m.payment)}?\nDin contul tău: ${money(mine)} (se trece la cheltuieli). Creditul scade cu rata întreagă.` : `Înregistrezi plata ratei de ${money(m.payment)}?`)) return; update((d) => { const mm = d.mortgage!; const interest = (mm.remaining * mm.rate) / 100 / 12; mm.remaining = Math.max(0, mm.remaining - Math.max(0, mm.payment - interest)); mm.lastPaid = today(); if (mine > 0) A.addTx(d, { type: 'expense', amount: mine, category: 'Credit', title: mine !== mm.payment ? 'Rată credit ipotecar (partea mea)' : 'Rată credit ipotecar', date: today() }); }); toast('Rată înregistrată'); }}>Plătește rata</Btn>}
           </div>
         </Card>
       </div>
@@ -207,10 +208,10 @@ export default function Finance() {
         onDelete={sheet?.item ? () => update((d) => A.delTx(d, sheet.item.id)) : undefined}
         onSave={(v: any) => update((d) => A.editTx(d, v as Tx))} />
       <FormSheet open={sheet?.kind === 'mortgage'} onClose={close} title="Credit ipotecar"
-        fields={[{ k: 'bank', label: 'Banca', type: 'text' }, { k: 'principal', label: 'Valoare inițială (lei)', type: 'number', required: true }, { k: 'remaining', label: 'Sold rămas (lei)', type: 'number', required: true }, { k: 'payment', label: 'Rata lunară (lei)', type: 'number', required: true }, { k: 'rate', label: 'Dobândă anuală (%)', type: 'number' }, { k: 'paymentDay', label: 'Ziua plății', type: 'number' }, { k: 'endDate', label: 'Data finală', type: 'date' }]}
+        fields={[{ k: 'bank', label: 'Banca', type: 'text' }, { k: 'principal', label: 'Valoare inițială (lei)', type: 'number', required: true }, { k: 'remaining', label: 'Sold rămas (lei)', type: 'number', required: true }, { k: 'payment', label: 'Rata lunară (lei)', type: 'number', required: true }, { k: 'rate', label: 'Dobândă anuală (%)', type: 'number' }, { k: 'myShare', label: 'Partea ta din rată (lei)', type: 'number', hint: 'Cât pleacă din contul tău. Gol = toată rata' }, { k: 'paymentDay', label: 'Ziua plății', type: 'number' }, { k: 'endDate', label: 'Data finală', type: 'date' }]}
         initial={m || { paymentDay: 15 }}
         onDelete={m ? () => update((d) => { d.mortgage = undefined; }) : undefined}
-        onSave={(v: any) => update((d) => { d.mortgage = { ...v, rate: Number(v.rate) || 0, paymentDay: Number(v.paymentDay) || 1 }; })} />
+        onSave={(v: any) => update((d) => { d.mortgage = { ...v, rate: Number(v.rate) || 0, paymentDay: Number(v.paymentDay) || 1, myShare: Number.isFinite(Number(v.myShare)) && v.myShare !== '' && v.myShare != null ? Number(v.myShare) : undefined }; })} />
       <FormSheet open={sheet?.kind === 'cats'} onClose={close} title="Categorii personalizate"
         fields={[{ k: 'list', label: 'Categorii (câte una pe rând)', type: 'textarea' }]}
         initial={{ list: s.categories.join('\n') }}
