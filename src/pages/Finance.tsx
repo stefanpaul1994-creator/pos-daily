@@ -71,9 +71,10 @@ export default function Finance() {
           <div className="flex items-center gap-4">
             <Ring value={f.hasBudget ? 100 - pct(f.expense, f.budget) : 0} size={84} stroke={9} color={f.remaining < 0 ? '#FF453A' : '#30D158'}><span className="num text-[14px]">{f.hasBudget ? `${Math.round(100 - pct(f.expense, f.budget))}%` : '—'}</span></Ring>
             <div className="flex-1">
-              <div className="text-[12px] text-mute">Buget rămas</div>
+              <div className="text-[12px] text-mute">{f.fromBalance ? 'Disponibil până la final de lună' : 'Buget rămas'}</div>
               {f.hasBudget ? <Money value={f.remaining} className="text-[22px] font-semibold" /> : <button className="text-[14px] text-[var(--accent)]" onClick={() => setSheet({ kind: 'base' })}>Setează bugetul lunar</button>}
               {f.hasBudget && month === monthKey(today()) && <div className="text-[13px] text-mute">≈ <Money value={f.daily} animated={false} className="text-ink" /> / zi · {f.daysLeft} zile</div>}
+              {f.fromBalance && <button className="text-[12px] text-[var(--accent)] mt-0.5" onClick={() => setSheet({ kind: 'base' })}>Setează un buget lunar fix</button>}
             </div>
           </div>
         </Card>

@@ -11,10 +11,13 @@ export function financeStats(s: AppState, month = monthKey(today())) {
   const txs = s.txs.filter((t) => monthKey(t.date) === month);
   const income = sum(txs.filter((t) => t.type === 'income'), (t) => t.amount);
   const expense = sum(txs.filter((t) => t.type === 'expense'), (t) => t.amount);
-  const budget = s.settings.monthlyBudget ?? (income || 0);
-  const remaining = budget - expense;
   const t = today();
-  const daysLeft = monthKey(t) === month ? daysInMonth(t) - parse(t).getDate() + 1 : 0;
+  const current = monthKey(t) === month;
+  // Fără buget lunar setat: în luna curentă „Buget rămas” = soldul de pe card (banii disponibili efectiv).
+  const fromBalance = !s.settings.monthlyBudget && current;
+  const budget = s.settings.monthlyBudget ?? (fromBalance ? Math.max(0, s.balance) + expense : income || 0);
+  const remaining = fromBalance ? s.balance : budget - expense;
+  const daysLeft = current ? daysInMonth(t) - parse(t).getDate() + 1 : 0;
   const daily = daysLeft > 0 ? Math.max(0, remaining) / daysLeft : 0;
   const billsDue = s.bills.filter((b) => !b.paid).sort((a, b) => a.due.localeCompare(b.due));
   const subsMonthly = sum(s.subs.filter((x) => x.active), (x) => (x.cycle === 'yearly' ? x.amount / 12 : x.amount));
@@ -23,7 +26,7 @@ export function financeStats(s: AppState, month = monthKey(today())) {
   const mortgageProgress = m && m.principal > 0 ? 1 - m.remaining / m.principal : null;
   const byCat: Record<string, number> = {};
   txs.filter((x) => x.type === 'expense').forEach((x) => (byCat[x.category] = (byCat[x.category] || 0) + x.amount));
-  return { income, expense, budget, remaining, daily, daysLeft, billsDue, subsMonthly, salaryIn, mortgageProgress, byCat, hasBudget: budget > 0 };
+  return { income, expense, budget, remaining, daily, daysLeft, billsDue, subsMonthly, salaryIn, mortgageProgress, byCat, hasBudget: budget > 0 || fromBalance, fromBalance };
 }
 
 export function monthlySeries(s: AppState, months = 6) {
