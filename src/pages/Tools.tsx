@@ -4,7 +4,7 @@ import { Terminal, Inbox as InboxI, Gauge, FileBarChart, History, Zap, Timer, Pa
 import { go } from '../lib/router';
 import { PageHeader, Skeleton } from '../components/ui';
 
-export interface ToolDef { k: string; title: string; sub: string; icon: any; color: string; sec: string; C: React.LazyExoticComponent<React.ComponentType<any>>; full?: boolean }
+export interface ToolDef { k: string; title: string; sub: string; icon: any; color: string; sec: string; C: React.LazyExoticComponent<React.ComponentType<any>>; full?: boolean; base?: string }
 const I = () => import('../tools/Insights');
 const F = () => import('../tools/Focus');
 export const TOOLS: ToolDef[] = [
@@ -23,7 +23,7 @@ export const TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.k, t]));
 
 export function ToolTile({ t }: { t: ToolDef }) {
   return (
-    <motion.button whileTap={{ scale: 0.98 }} onClick={() => go(`x/${t.k}`)} className="card rounded-[20px] p-3 flex items-center gap-3 text-left">
+    <motion.button whileTap={{ scale: 0.98 }} onClick={() => go(`${t.base || 'x'}/${t.k}`)} className="card rounded-[20px] p-3 flex items-center gap-3 text-left">
       <div className="size-11 shrink-0 rounded-[14px] grid place-items-center" style={{ background: t.color + '1F', color: t.color }}><t.icon size={20} /></div>
       <div className="min-w-0"><div className="text-[14.5px] font-semibold truncate">{t.title}</div><div className="text-[12px] text-mute line-clamp-2 leading-snug">{t.sub}</div></div>
     </motion.button>

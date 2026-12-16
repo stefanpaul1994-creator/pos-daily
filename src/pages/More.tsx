@@ -3,6 +3,7 @@ import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Ti
 import { COLS, COL_GROUPS } from '../modules/defs';
 import { ColTile } from './Collection';
 import { TOOLS, ToolTile } from './Tools';
+import { HTOOLS } from './HealthTools';
 import { rows as getRows } from '../lib/col';
 import { go } from '../lib/router';
 import { useStore } from '../lib/store';
@@ -55,6 +56,7 @@ export default function More() {
         <div key={g} className="mt-6">
           <div className="text-[13px] uppercase tracking-wide text-mute mb-2 px-1">{g}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {g === 'Sănătate & alimentație' && HTOOLS.map((t) => <ToolTile key={t.k} t={t} />)}
             {COLS.filter((c) => c.group === g).map((c) => <ColTile key={c.key} c={c} count={getRows(s, c.key).filter((r) => !c.done?.(r)).length} />)}
           </div>
         </div>

@@ -8,6 +8,7 @@ import type { AppState, Rec, Task, CalEvent } from '../lib/types';
 import { addDays, addMonths, daysUntil, diffDays, fmtDate, nextAnniversary, parse, today, exactAge, plural } from '../lib/date';
 import { money } from '../lib/format';
 import { uid } from '../lib/db';
+import { HEALTH_COLS } from './health';
 
 export const n = (x: any) => (Number.isFinite(Number(x)) ? Number(x) : 0);
 export const lines = (t?: string) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -494,16 +495,27 @@ export const COLS: ColDef[] = [
       { k: 'day', label: 'Planificată în ziua', type: 'date', hint: 'Gol = nu e în meniul săptămânii' },
       { k: 'meal', label: 'Masa', type: 'select', options: opts('', 'mic dejun', 'prânz', 'cină') },
       { k: 'where', label: 'Unde', type: 'text', placeholder: 'acasă / Movilița' },
+      { k: 'totalKcal', label: 'Energie totală preparat (kcal)', type: 'number', hint: 'Suma ingredientelor' },
+      { k: 'totalProtein', label: 'Proteine totale (g)', type: 'number' },
+      { k: 'finalWeight', label: 'Greutatea finală după gătire (g)', type: 'number', hint: 'Pentru valorile la 100 g și pe porție' },
+      { k: 'cost', label: 'Cost ingrediente (lei)', type: 'number' },
       { k: 'notes', label: 'Mod de preparare', type: 'textarea' },
     ],
     lists: [{ k: 'ingredients', label: 'Ingrediente (unul pe rând)', placeholder: 'ouă\nlapte\nfăină' }],
     init: () => ({ portions: 3 }),
     name: (r) => r.title,
-    line: (r, c) => { const k = cookable(c.s, r); return join(r.day && `${fd(r.day)}${r.meal ? ` · ${r.meal}` : ''}`, r.minutes && `${r.minutes} min`, r.portions && `${r.portions} porții`, k.ings.length ? (k.missing.length ? `lipsesc ${k.missing.length}/${k.ings.length}` : 'ai tot ce trebuie') : '', r.where); },
+    line: (r, c) => { const k = cookable(c.s, r); return join(n(r.totalKcal) && n(r.finalWeight) ? `${Math.round(n(r.totalKcal) / n(r.finalWeight) * 100)} kcal/100 g` : '', r.day && `${fd(r.day)}${r.meal ? ` · ${r.meal}` : ''}`, r.minutes && `${r.minutes} min`, r.portions && `${r.portions} porții`, k.ings.length ? (k.missing.length ? `lipsesc ${k.missing.length}/${k.ings.length}` : 'ai tot ce trebuie') : '', r.where); },
     badge: (r, c) => { const k = cookable(c.s, r); return k.ings.length && !k.missing.length ? { t: 'se poate găti', c: '#30D158' } : undefined; },
     sort: (a, b) => String(a.day || '9999').localeCompare(String(b.day || '9999')),
     top: (c) => <RecipesTop c={c} />,
     acts: (r, c) => [
+      ...(n(r.totalKcal) && n(r.finalWeight) ? [{ label: 'Porția mea în jurnal', tone: 'primary' as const, run: () => {
+        const who = prompt('Jurnalul cui? (Paul / Elena)', 'Paul'); if (!who) return;
+        const g = n(String(prompt(`Câte grame ai mâncat? (${Math.round(n(r.totalKcal) / n(r.finalWeight) * 100)} kcal / 100 g)`, '350') || '').replace(',', '.')); if (!g) return;
+        const f = g / n(r.finalWeight);
+        c.update((d) => { (d.col.food = d.col.food || []).push({ id: uid(), createdAt: new Date().toISOString(), date: today(), person: who, meal: 'prânz', title: r.title, grams: g, kcal: Math.round(n(r.totalKcal) * f), protein: r.totalProtein ? Math.round(n(r.totalProtein) * f * 10) / 10 : undefined, cost: r.cost ? Math.round(n(r.cost) * f * 100) / 100 : undefined, source: 'rețetă', place: 'acasă' }); });
+        c.toast(`${Math.round(n(r.totalKcal) * f)} kcal adăugate în jurnalul lui ${who}`);
+      } }] : []),
       { label: 'Mută pe altă zi', run: () => { const d = prompt('Noua zi (AAAA-LL-ZZ), gol = scoate din meniu', r.day || today()); if (d == null) return; c.patch(r.id, { day: d || '' }); } },
       { label: 'Lipsurile pe listă', run: () => { const m = cookable(c.s, r).missing; if (!m.length) { c.toast('Nu lipsește nimic'); return; } c.update((d) => { for (const t of m) if (!d.shopping.some((x) => !x.done && x.title.toLowerCase() === t.toLowerCase())) d.shopping.push({ id: uid(), title: t, done: false, addedAt: new Date().toISOString() }); }); c.toast(`${m.length} ingrediente pe listă`); } },
     ],
@@ -845,6 +857,7 @@ export const COLS: ColDef[] = [
 ];
 
 /* ---------- utilitare pentru definiții ---------- */
+COLS.push(...HEALTH_COLS);
 export const COL_MAP: Record<string, ColDef> = Object.fromEntries(COLS.map((c) => [c.key, c]));
 export const COL_GROUPS = [...new Set(COLS.map((c) => c.group))];
 

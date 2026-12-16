@@ -194,3 +194,21 @@ Răspunde DOAR cu JSON: {"balance":null,"transactions":[{"date":"YYYY-MM-DD","ti
   }
   throw lastErr;
 }
+
+/** Cerere generică de citire a unei imagini cu Gemini (doar după acordul utilizatorului). Întoarce JSON-ul cerut în prompt. */
+export async function aiVision(base64: string, prompt: string): Promise<any> {
+  const { gradinaApp, gradinaUser, gradinaSignIn } = await import('./gradina');
+  const app = await gradinaApp();
+  if (!(await gradinaUser())) { const u = await gradinaSignIn(); if (!u) throw new Error('Conectează-te cu Google (contul Grădinii) pentru citirea cu AI.'); }
+  const { getAI, getGenerativeModel, GoogleAIBackend } = await import('firebase/ai');
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
+  let lastErr: any;
+  for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
+    try {
+      const m = getGenerativeModel(ai, { model, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
+      const r = await m.generateContent([prompt + '\nRăspunde DOAR cu JSON valid.', { type: 'inlineData' as const, inlineData: { mimeType: 'image/jpeg', data: base64 } }]);
+      return JSON.parse(r.response.text());
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
