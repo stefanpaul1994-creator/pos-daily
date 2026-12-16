@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Timer, StickyNote, Bot, Settings, Navigation, AudioLines, Lock, Images, FolderKanban, Watch, Smartphone, Blocks } from 'lucide-react';
 import { COLS, COL_GROUPS } from '../modules/defs';
 import { ColTile } from './Collection';
+import { TOOLS, ToolTile } from './Tools';
 import { rows as getRows } from '../lib/col';
 import { go } from '../lib/router';
 import { useStore } from '../lib/store';
@@ -45,6 +46,10 @@ export default function More() {
             {m.badge && <Pill className="absolute top-2 right-2">{m.badge}</Pill>}
           </motion.button>
         ))}
+      </div>
+      <div className="mt-6">
+        <div className="text-[13px] uppercase tracking-wide text-mute mb-2 px-1">Asistent & organizare zilnică</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">{TOOLS.map((t) => <ToolTile key={t.k} t={t} />)}</div>
       </div>
       {COL_GROUPS.map((g) => (
         <div key={g} className="mt-6">

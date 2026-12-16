@@ -106,7 +106,8 @@ export function computeAlerts(s: AppState): Alert[] {
     if (d <= 7) out.push({ id: `bday:${m.id}:${n}`, title: `Ziua lui ${m.name}`, body: d === 0 ? 'Astăzi!' : `în ${zile(d)}`, level: 'info', route: 'family' });
   }
   out.push(...colAlerts(s));
-  return out.filter((a) => !s.dismissed.includes(a.id)).sort((a, b) => ['danger', 'warn', 'info'].indexOf(a.level) - ['danger', 'warn', 'info'].indexOf(b.level));
+  const sn = (s.col?.snooze || []) as any[];
+  return out.filter((a) => !s.dismissed.includes(a.id) && !sn.some((x) => x.alert === a.id && x.until > today())).sort((a, b) => ['danger', 'warn', 'info'].indexOf(a.level) - ['danger', 'warn', 'info'].indexOf(b.level));
 }
 
 export function countdownDate(c: AppState['countdowns'][number], s: AppState): string | undefined {
