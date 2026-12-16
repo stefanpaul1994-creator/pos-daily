@@ -57,6 +57,8 @@ const AMT = /([+\-−–]?)\s*(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})*[.,]\d{2}|\d+[.,
 /** scoate datele și orele din linie, ca să nu fie confundate cu sume */
 const noDates = (l: string) => l.replace(/\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/g, ' ').replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ').replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, ' ');
 
+/** eMAG (inclusiv ratele plătite prin PayU, care apar în extras ca „PAYU*HEYBLU.RO”). */
+export const EMAG_RE = /e-?mag\b|emag\.ro|heyblu/i;
 const RULES: [RegExp, string][] = [
   [/lidl|kaufland|carrefour|mega ?image|profi|auchan|penny|cora|selgros|metro|la doi pasi|annabella|freshful|bringo/i, 'Alimente'],
   [/omv|petrom|\bmol\b|rompetrol|lukoil|socar|gazprom|benzin|carburant/i, 'Combustibil'],

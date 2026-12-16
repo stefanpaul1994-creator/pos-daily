@@ -5,10 +5,10 @@ import { useStore } from '../lib/store';
 import { A } from '../lib/actions';
 import { today, fmtDate } from '../lib/date';
 import { money } from '../lib/format';
-import { aiScan, fileToJpeg, findBalance, ocrLocal, parseText, type ScanItem } from '../lib/scan';
+import { EMAG_RE, aiScan, fileToJpeg, findBalance, ocrLocal, parseText, type ScanItem } from '../lib/scan';
 import { GRADINA_AI_READY } from '../lib/gradina';
 
-type Row = ScanItem & { on: boolean; dup: boolean };
+type Row = ScanItem & { on: boolean; dup: boolean; inst?: string };
 
 export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { s, update } = useStore();
@@ -53,7 +53,14 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
       }
       const r = items.map((x) => {
         const dup = s.txs.some((t) => t.date === x.date && Math.abs(t.amount - x.amount) < 0.01 && t.type === x.type);
-        return { ...x, on: !dup, dup };
+        // Plată eMAG: preselectează comanda în rate cu aceeași sumă (rămâne la alegerea ta).
+        let inst: string | undefined; let category = x.category;
+        if (x.type === 'expense' && (EMAG_RE.test(x.title) || x.category === 'Rate')) {
+          const m = (s.installments || []).find((it) => it.paid < it.count && Math.abs(it.amount - x.amount) < 0.05 && !(it.lastPaid && it.lastPaid.slice(0, 7) === x.date.slice(0, 7)));
+          if (m) { inst = m.id; if (s.categories.includes('Rate')) category = 'Rate'; }
+          else if (category === 'Rate') category = s.categories.includes('Altele') ? 'Altele' : category;
+        }
+        return { ...x, category, inst, on: !dup, dup };
       });
       setRows(r);
       setBal(b);
@@ -69,8 +76,17 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const set = (i: number, p: Partial<Row>) => setRows((r) => r!.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const chosen = (rows || []).filter((r) => r.on && r.amount > 0);
   const save = () => {
-    update((d) => { chosen.forEach((r) => A.addTx(d, { type: r.type, amount: r.amount, title: r.title || r.category, category: r.category, date: r.date, note: 'Scanat' })); });
-    toast(chosen.length === 1 ? 'Tranzacție adăugată' : `${chosen.length} tranzacții adăugate`);
+    const marked: string[] = [];
+    update((d) => {
+      chosen.forEach((r) => {
+        let note = 'Scanat';
+        // Rata aleasă pentru rând se bifează ca plătită (ca să nu mai fie apăsat și „Plătește”).
+        const it = r.inst ? (d.installments || []).find((x) => x.id === r.inst && x.paid < x.count) : undefined;
+        if (it) { it.paid += 1; it.lastPaid = r.date; note = `Scanat · rata ${it.paid}/${it.count}`; marked.push(it.name); }
+        A.addTx(d, { type: r.type, amount: r.amount, title: r.title || r.category, category: it && d.categories.includes('Rate') ? 'Rate' : r.category, date: r.date, note });
+      });
+    });
+    toast((chosen.length === 1 ? 'Tranzacție adăugată' : `${chosen.length} tranzacții adăugate`) + (marked.length ? ` · ${marked.length === 1 ? `rată bifată: ${marked[0]}` : `${marked.length} rate bifate`}` : ''));
     if (bal != null) setRows([]); else onClose(); // rămâne deschis ca să poți actualiza soldul
   };
 
@@ -129,6 +145,12 @@ export function ScanSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 <select className={cx(inputCls, '!h-9 flex-1 !text-[14px]')} value={r.category} onChange={(e) => set(i, { category: e.target.value })}>{s.categories.map((c) => <option key={c}>{c}</option>)}</select>
                 <input type="date" className={cx(inputCls, '!h-9 !w-40 !text-[14px]')} value={r.date} onChange={(e) => set(i, { date: e.target.value })} />
               </div>
+              {r.type === 'expense' && (s.installments || []).some((x) => x.paid < x.count) && (r.inst || r.category === 'Rate' || EMAG_RE.test(r.title)) && (
+                <select className={cx(inputCls, '!h-9 !text-[14px]')} value={r.inst || ''} onChange={(e) => { const v = e.target.value || undefined; set(i, { inst: v, category: v ? (s.categories.includes('Rate') ? 'Rate' : r.category) : r.category === 'Rate' ? (s.categories.includes('Altele') ? 'Altele' : r.category) : r.category }); }}>
+                  <option value="">Nu e rată (plată integrală)</option>
+                  {s.installments.filter((x) => x.paid < x.count).map((x) => <option key={x.id} value={x.id}>Rată: {x.name} · {money(x.amount)} ({x.paid + 1}/{x.count})</option>)}
+                </select>
+              )}
               {r.dup && <div className="text-[11.5px] text-yellow">Există deja o tranzacție de {money(r.amount)} pe {fmtDate(r.date)} — posibil duplicat.</div>}
             </div>
           ))}
