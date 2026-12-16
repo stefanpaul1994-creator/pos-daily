@@ -27,6 +27,21 @@ export const billFields: FieldDef[] = [
 
 const BET = 'Pariuri sportive';
 /** Data scadenței în luna lui `monthStart` (ziua limitată la ultima zi a lunii). */
+const nextDue = (it: { day: number; lastPaid?: string }) => {
+  const t = today(), m0 = t.slice(0, 8) + '01';
+  const cur = dueIn(m0, it.day);
+  return (it.lastPaid && monthKey(it.lastPaid) === monthKey(t)) || cur < t ? dueIn(addMonths(m0, 1), it.day) : cur;
+};
+/** Plățile rămase grupate pe luni (pentru grafic). */
+const instSchedule = (list: { day: number; amount: number; count: number; paid: number; lastPaid?: string }[]) => {
+  const map: Record<string, number> = {};
+  for (const it of list) {
+    const left = Math.max(0, it.count - it.paid); if (!left) continue;
+    const first = it.day ? nextDue(it) : today();
+    for (let i = 0; i < left; i++) { const k = monthKey(addMonths(first.slice(0, 8) + '01', i)); map[k] = (map[k] || 0) + it.amount; }
+  }
+  return Object.keys(map).sort().map((k) => ({ key: k, label: LUNI[parse(k + '-01').getMonth()].slice(0, 3), value: Math.round(map[k] * 100) / 100 }));
+};
 const dueIn = (monthStart: string, day: number) => { const d = parse(monthStart); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return monthStart.slice(0, 8) + String(Math.min(day, last)).padStart(2, '0'); };
 
 export default function Finance() {
@@ -106,11 +121,39 @@ export default function Finance() {
             <Btn size="sm" icon={<Plus size={14} />} onClick={() => setSheet({ kind: 'inst' })}>Adaugă</Btn>
           </div>
           {!s.installments.length && <div className="text-[13px] text-mute">Cumpărături în rate (ex. eMAG). Adaugă una ca să vezi câte rate mai ai și cât mai ai de plătit.</div>}
-          {s.installments.length > 0 && (() => { const left = sum(s.installments, (x) => Math.max(0, x.count - x.paid) * x.amount); return <div className="text-[13px] text-mute mb-1">Mai ai de plătit: <Money value={left} animated={false} className="text-ink font-semibold" /></div>; })()}
+          {s.installments.length > 0 && (() => {
+            const total = sum(s.installments, (x) => x.count * x.amount), paid = sum(s.installments, (x) => Math.min(x.paid, x.count) * x.amount), left = total - paid;
+            const sched = instSchedule(s.installments);
+            return (
+              <div className="mb-2">
+                <div className="flex items-center gap-4">
+                  <Ring value={total ? (paid / total) * 100 : 0} size={96} stroke={10} color="#30D158"><span className="num text-[14px]">{total ? Math.round((paid / total) * 100) : 0}%</span></Ring>
+                  <div className="flex-1 text-[13px] space-y-0.5">
+                    <div className="text-mute">Mai ai de plătit</div>
+                    <Money value={left} className="text-[22px] font-semibold block" />
+                    <div className="text-mute">Plătit: <Money value={paid} animated={false} className="text-green" /> din <Money value={total} animated={false} className="text-ink" /></div>
+                  </div>
+                </div>
+                {sched.length > 0 && (
+                  <div className="h-36 mt-3">
+                    <ResponsiveContainer>
+                      <BarChart data={sched}>
+                        <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.05)" />
+                        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#8E8E93', fontSize: 12 }} />
+                        <YAxis hide={P} tickLine={false} axisLine={false} tick={{ fill: '#8E8E93', fontSize: 11 }} width={40} />
+                        <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={{ background: '#1D2025', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14 }} formatter={(v: any) => money(Number(v), P)} />
+                        <RBar dataKey="value" name="De plătit" fill="#0A84FF" radius={[6, 6, 0, 0]} label={P ? undefined : { position: 'top', fill: '#8E8E93', fontSize: 11, formatter: (v: any) => Math.round(Number(v)) }} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           <div className="divide-y divide-line">
             {s.installments.map((it) => {
               const done = it.paid >= it.count;
-              const next = it.day ? dueIn(it.lastPaid && monthKey(it.lastPaid) === monthKey(today()) ? addMonths(today().slice(0, 8) + '01', 1) : today().slice(0, 8) + '01', it.day) : '';
+              const next = it.day ? nextDue(it) : '';
               return (
                 <div key={it.id} className="py-2.5 flex items-center gap-3" onClick={() => setSheet({ kind: 'inst', item: it })}>
                   <div className="flex-1 min-w-0">
