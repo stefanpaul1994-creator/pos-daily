@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppState, Mode } from './types';
 import { kv, uid } from './db';
-import { initialState, defaultSettings, defaultLayouts, ADDED_CATEGORIES } from './defaults';
+import { initialState, defaultSettings, defaultLayouts, ADDED_CATEGORIES, BET_RE } from './defaults';
 import { addMonths, iso, nowTZ, parse, today } from './date';
 
 type Updater = (draft: AppState) => void;
@@ -32,6 +32,8 @@ export function normalize(raw: Partial<AppState>): AppState {
   for (const c of ADDED_CATEGORIES) {
     if (seen.includes(c)) continue;
     if (!s.categories.includes(c)) { const i = s.categories.indexOf('Altele'); s.categories = i >= 0 ? [...s.categories.slice(0, i), c, ...s.categories.slice(i)] : [...s.categories, c]; }
+    // Tranzacțiile de pariuri scanate înainte (puse la „Divertisment”) trec o singură dată la „Pariuri sportive”.
+    if (c === 'Pariuri sportive') s.txs = s.txs.map((t) => (t.category === 'Divertisment' && BET_RE.test(t.title) ? { ...t, category: c } : t));
     s.settings.addedCats = [...(s.settings.addedCats || []), c];
   }
   return s;

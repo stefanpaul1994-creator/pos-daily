@@ -1,4 +1,5 @@
 import type { AppState } from './types';
+import { BET_RE } from './defaults';
 
 /**
  * Scanare bonuri / facturi / capturi din mobile banking.
@@ -67,6 +68,7 @@ const RULES: [RegExp, string][] = [
   [/emag|altex|flanco|dedeman|ikea|leroy|hornbach|brico|jysk|mathaus|praktiker/i, 'Casă'],
   [/zara|h ?& ?m|reserved|decathlon|about you|answear|bershka|pull ?& ?bear|c ?& ?a|pepco|sinsay/i, 'Haine'],
   [/smyths|noriel|pampers|babyshop|kidso|bebe|jucari/i, 'Copil'],
+  [BET_RE, 'Pariuri sportive'],
   [/superbet|betano|casa pariurilor|netbet|unibet|fortuna|mozzart|maxbet|stanleybet|admiral|loto/i, 'Divertisment'],
   [/canva|adobe|microsoft|dropbox|notion/i, 'Abonamente'],
   [/cinema|cinema city|happy ?cinema|bilet|iabilet|eventim|teatru/i, 'Divertisment'],

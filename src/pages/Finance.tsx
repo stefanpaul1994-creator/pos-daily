@@ -25,6 +25,8 @@ export const billFields: FieldDef[] = [
   { k: 'unit', label: 'Unitate consum', type: 'text', placeholder: 'kWh, m³…' },
 ];
 
+const BET = 'Pariuri sportive';
+
 export default function Finance() {
   const { s, update } = useStore();
   const q = useQuick(); const toast = useToast();
@@ -146,6 +148,33 @@ export default function Finance() {
           </div>
           <div className="text-[11.5px] text-mute mt-2">Cheltuielile se scad întâi din salariu (categoria „Salariu”); ce rămâne e economia din salariu. Restul economiei vine din celelalte venituri.</div>
         </Card>
+        {s.categories.includes(BET) && (() => {
+          const y = month.slice(0, 4);
+          const calc = (pred: (d: string) => boolean) => {
+            const t = s.txs.filter((x) => x.category === BET && pred(x.date));
+            const dep = sum(t.filter((x) => x.type === 'expense'), (x) => x.amount), win = sum(t.filter((x) => x.type === 'income'), (x) => x.amount);
+            return { dep, win, net: win - dep };
+          };
+          const rows = [{ label: `${LUNI[parse(month + '-01').getMonth()]}`, ...calc((d) => monthKey(d) === month) }, { label: `Anul ${y}`, ...calc((d) => d.startsWith(y)) }];
+          return (
+            <Card className="lg:col-span-2">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-[13px] font-semibold text-mute uppercase tracking-wider">Pariuri sportive</div>
+                <Btn size="sm" icon={<Plus size={14} />} onClick={() => q('income', { category: BET, title: 'Câștig pariuri' })}>Câștig</Btn>
+              </div>
+              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-1.5 text-[13.5px] items-baseline">
+                <span /><span className="text-[11.5px] text-mute text-right">Depus</span><span className="text-[11.5px] text-mute text-right">Scos</span><span className="text-[11.5px] text-mute text-right">Rezultat</span>
+                {rows.map((r) => [
+                  <span key={r.label + 'l'} className="text-mute capitalize">{r.label}</span>,
+                  <Money key={r.label + 'd'} value={r.dep} animated={false} className="text-right" />,
+                  <Money key={r.label + 'w'} value={r.win} animated={false} className="text-right" />,
+                  <span key={r.label + 'n'} className={cx('text-right font-semibold', r.net < 0 ? 'text-red' : 'text-green')}>{r.net > 0 ? '+' : ''}<Money value={r.net} animated={false} /></span>,
+                ])}
+              </div>
+              <div className="text-[11.5px] text-mute mt-2">Depunerile sunt cheltuielile din categoria „{BET}”, câștigurile retrase sunt veniturile din aceeași categorie.</div>
+            </Card>
+          );
+        })()}
         <Card>
           <div className="text-[13px] font-semibold text-mute uppercase tracking-wider mb-3">Cheltuieli pe categorii</div>
           {pie.length ? (
