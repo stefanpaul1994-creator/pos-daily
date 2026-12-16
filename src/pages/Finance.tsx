@@ -158,6 +158,7 @@ export default function Finance() {
                 <div key={it.id} className="py-2.5 flex items-center gap-3" onClick={() => setSheet({ kind: 'inst', item: it })}>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline justify-between gap-2"><span className="font-medium truncate">{it.name}</span><Money value={it.amount} animated={false} className="text-[14px]" /></div>
+                    {it.total ? <div className="text-[12px] text-mute">Preț {money(it.total)} · avans {money(it.advance ?? it.total - it.amount * it.count)} · {it.count} rate</div> : null}
                     <div className="text-[12px] text-mute">{done ? 'Achitat ✓' : `${it.paid}/${it.count} rate plătite · mai ai ${money(Math.max(0, it.count - it.paid) * it.amount)}${next ? ` · următoarea ${fmtDate(next)}` : ''}`}</div>
                     <Bar className="mt-1.5" value={(it.paid / Math.max(1, it.count)) * 100} color={done ? '#30D158' : '#0A84FF'} />
                   </div>
@@ -324,10 +325,34 @@ export default function Finance() {
         initial={{ balance: s.balance, savings: s.savings, monthlyBudget: s.settings.monthlyBudget, salaryDay: s.settings.salaryDay }}
         onSave={(v: any) => update((d) => { d.balance = Number(v.balance) || 0; d.savings = Number(v.savings) || 0; d.settings.monthlyBudget = v.monthlyBudget || undefined; d.settings.salaryDay = v.salaryDay ? Math.min(31, Math.max(1, Math.round(v.salaryDay))) : undefined; })} />
       <FormSheet open={sheet?.kind === 'inst'} onClose={close} title={sheet?.item ? 'Editează rata' : 'Cumpărare în rate'}
-        fields={[{ k: 'name', label: 'Denumire', type: 'text', required: true, placeholder: 'eMAG - produsul' } as any, { k: 'amount', label: 'Rata lunară (lei)', type: 'number', required: true }, { k: 'count', label: 'Număr total de rate', type: 'number', required: true }, { k: 'paid', label: 'Rate deja plătite', type: 'number' }, { k: 'day', label: 'Ziua plății (1–31)', type: 'number' }]}
-        initial={sheet?.item || { name: 'eMAG - ', count: 4, paid: 0 }}
+        fields={[
+          { k: 'name', label: 'Denumire', type: 'text', required: true, placeholder: 'eMAG - produsul' },
+          { k: 'total', label: 'Preț total produs (lei)', type: 'number', hint: 'Se împarte la 5: avans + 4 rate egale, fără dobândă' },
+          { k: 'amount', label: 'Rata lunară (lei)', type: 'number', required: true, hint: 'Se calculează din preț; o poți corecta' },
+          { k: 'count', label: 'Număr de rate (fără avans)', type: 'number', required: true },
+          { k: 'paid', label: 'Rate deja plătite (fără avans)', type: 'number' },
+          { k: 'day', label: 'Ziua plății (1–31)', type: 'number' },
+          ...(sheet?.item ? [] : [{ k: 'payAdvance', label: 'Am plătit avansul azi', type: 'toggle', hint: 'Avansul (1/5 din preț) se adaugă la cheltuieli' } as FieldDef]),
+        ]}
+        initial={sheet?.item || { name: 'eMAG - ', count: 4, paid: 0, payAdvance: true }}
+        derive={(n, p) => {
+          const t = Number(n.total);
+          if (n.total !== p.total && t > 0) { const parts = 5; return { ...n, amount: Math.round((t / parts) * 100) / 100, count: parts - 1 }; }
+          return n;
+        }}
         onDelete={sheet?.item ? () => update((d) => { d.installments = d.installments.filter((x) => x.id !== sheet.item.id); }) : undefined}
-        onSave={(v: any) => update((d) => { const x = { name: String(v.name).trim(), amount: Number(v.amount) || 0, count: Math.max(1, Math.round(Number(v.count) || 1)), paid: Math.max(0, Math.round(Number(v.paid) || 0)), day: v.day ? Math.min(31, Math.max(1, Math.round(Number(v.day)))) : 0 }; x.paid = Math.min(x.paid, x.count); if (sheet?.item) Object.assign(d.installments.find((y) => y.id === sheet.item.id)!, x); else d.installments.push({ id: uid(), ...x }); })} />
+        onSave={(v: any) => update((d) => {
+          const total = Number(v.total) > 0 ? Math.round(Number(v.total) * 100) / 100 : undefined;
+          const x = { name: String(v.name).trim(), amount: Number(v.amount) || 0, count: Math.max(1, Math.round(Number(v.count) || 1)), paid: Math.max(0, Math.round(Number(v.paid) || 0)), day: v.day ? Math.min(31, Math.max(1, Math.round(Number(v.day)))) : 0, total };
+          x.paid = Math.min(x.paid, x.count);
+          // avansul = ce rămâne din preț după cele N rate (preluate diferențele de bani)
+          const advance = total ? Math.round((total - x.amount * x.count) * 100) / 100 : undefined;
+          if (sheet?.item) Object.assign(d.installments.find((y) => y.id === sheet.item.id)!, x, { advance });
+          else {
+            d.installments.push({ id: uid(), ...x, advance });
+            if (v.payAdvance && advance && advance > 0) A.addTx(d, { type: 'expense', amount: advance, category: d.categories.includes('Rate') ? 'Rate' : 'Credit', title: `Avans ${x.name}`, date: today(), note: 'Avans rate' });
+          }
+        })} />
       <FormSheet open={sheet?.kind === 'bill'} onClose={close} title={sheet?.item ? 'Editează factura' : 'Factură nouă'} fields={billFields}
         initial={sheet?.item || { kind: 'electricitate', due: today(), recurring: true }}
         onDelete={sheet?.item ? () => update((d) => { d.bills = d.bills.filter((x) => x.id !== sheet.item.id); }) : undefined}

@@ -46,7 +46,7 @@ export interface Bill {
 }
 export interface Subscription { id: ID; name: string; amount: number; cycle: 'monthly' | 'yearly'; nextDate: string; active: boolean; category?: string }
 /** Cumpărare în rate (ex. eMAG, fără dobândă). */
-export interface Installment { id: string; name: string; amount: number; count: number; paid: number; day: number; lastPaid?: string; note?: string }
+export interface Installment { id: string; name: string; amount: number; count: number; paid: number; day: number; lastPaid?: string; note?: string; total?: number; advance?: number }
 export interface Mortgage { bank?: string; principal: number; remaining: number; payment: number; rate: number; paymentDay: number; endDate?: string; lastPaid?: string; myShare?: number }
 
 export interface CarDoc { key: string; label: string; expires?: string }

@@ -263,8 +263,10 @@ export function FormFields({ fields, value, onChange }: { fields: FieldDef[]; va
 }
 
 /** Sheet cu formular generic — folosit pentru adăugare/editare în toate modulele. */
-export function FormSheet<T extends Record<string, any>>({ open, onClose, title, fields, initial, onSave, onDelete, children }: {
+export function FormSheet<T extends Record<string, any>>({ open, onClose, title, fields, initial, onSave, onDelete, children, derive }: {
   open: boolean; onClose: () => void; title: string; fields: FieldDef[]; initial: Partial<T>; onSave: (v: T) => void; onDelete?: () => void; children?: ReactNode;
+  /** Recalculează câmpuri dependente la fiecare modificare (prev = valorile anterioare). */
+  derive?: (next: Record<string, any>, prev: Record<string, any>) => Record<string, any>;
 }) {
   const [v, setV] = useState<Record<string, any>>(initial);
   const toast = useToast();
@@ -282,7 +284,7 @@ export function FormSheet<T extends Record<string, any>>({ open, onClose, title,
         <Btn variant="primary" className="flex-1" onClick={() => submit()} icon={<Check size={18} />}>Salvează</Btn>
       </>}>
       <form onSubmit={submit}>
-        <FormFields fields={fields} value={v} onChange={setV} />
+        <FormFields fields={fields} value={v} onChange={(n) => setV(derive ? derive(n, v) : n)} />
         {children}
         <button type="submit" className="hidden" />
       </form>
