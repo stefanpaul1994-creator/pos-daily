@@ -8,7 +8,7 @@ import { fromMin, hm, nowTZ, toMin } from '../lib/date';
 import { PageHeader, Card, Btn, FormSheet, NeedsConfig, IconBtn, Empty, Pill, Skeleton } from '../components/ui';
 import type { Place } from '../lib/types';
 
-interface RouteInfo { distanceKm: number; durationMin: number; delayMin?: number; live: boolean }
+export interface RouteInfo { distanceKm: number; durationMin: number; delayMin?: number; live: boolean }
 
 /** Geocodare adresă (Nominatim / OpenStreetMap) — o singură cerere la salvare, rezultat memorat. */
 async function geocodeAddress(addr: string): Promise<{ lat: number; lon: number } | null> {
@@ -21,7 +21,7 @@ async function geocodeAddress(addr: string): Promise<{ lat: number; lon: number 
  * Rută: dacă este configurat un endpoint de trafic propriu (server cu cheie API ascunsă, vezi /server),
  * se cer date live; altfel se calculează distanța și durata fără trafic (OSRM public).
  */
-async function getRoute(from: Place, to: Place, endpoint?: string): Promise<RouteInfo> {
+export async function getRoute(from: Place, to: Place, endpoint?: string): Promise<RouteInfo> {
   const key = `route:${from.lat},${from.lon}>${to.lat},${to.lon}:${endpoint ? 'live' : 'osrm'}`;
   const c = await cache.get<RouteInfo>(key, endpoint ? 5 * 60000 : 24 * 3600000);
   if (c && !c.stale) return c.data;

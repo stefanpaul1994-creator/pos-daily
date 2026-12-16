@@ -114,11 +114,11 @@ function BottomNav({ root }: { root: string }) {
   const [plus, setPlus] = useState(false);
   const q = useQuick();
   const items = [
-    { k: 'daily', label: 'Daily', icon: LayoutDashboard },
-    { k: 'calendar', label: 'Calendar', icon: CalendarDays },
+    { k: 'daily', label: 'Azi', icon: LayoutDashboard },
+    { k: 'calendar', label: 'Agenda', icon: CalendarDays },
     { k: '+', label: '', icon: Plus },
-    { k: 'finance', label: 'Finance', icon: Wallet },
-    { k: 'more', label: 'More', icon: Grid2x2 },
+    { k: 'finance', label: 'Buget', icon: Wallet },
+    { k: 'more', label: 'Mai mult', icon: Grid2x2 },
   ];
   const mainRoots = ['daily', 'calendar', 'finance'];
   const active = mainRoots.includes(root) ? root : root === '' ? 'daily' : 'more';
@@ -131,7 +131,7 @@ function BottomNav({ root }: { root: string }) {
               <Plus size={26} strokeWidth={2.4} />
             </motion.button>
           ) : (
-            <button key={it.k} onClick={() => go(it.k)} className={cx('relative w-[64px] h-[56px] flex flex-col items-center justify-center gap-0.5 rounded-[20px] transition-colors', active === it.k ? 'text-ink' : 'text-mute')}>
+            <button key={it.k} onClick={() => go(it.k)} className={cx('relative w-[64px] h-[56px] flex flex-col items-center justify-center gap-0.5 rounded-[20px] transition-colors', active === it.k ? 'text-[#FF8A3D]' : 'text-mute')}>
               {active === it.k && <motion.div layoutId="navpill" className="absolute inset-0 rounded-[20px] bg-white/[0.07]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
               <it.icon size={21} className="relative" />
               <span className="relative text-[10.5px] font-medium">{it.label}</span>

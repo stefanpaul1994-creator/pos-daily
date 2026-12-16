@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { TodayTop } from '../components/Overviews';
 import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion';
 import { Bell, Settings, MapPin, Pencil, Check, LayoutGrid, ChevronLeft, ChevronRight, Maximize2, Palette, EyeOff, Eye, X, GripVertical, Plus, RefreshCw, BellRing, Trash2, ArrowDownUp, Play } from 'lucide-react';
 import { useStore, useNow, currentMode } from '../lib/store';
@@ -56,23 +57,12 @@ export function Daily() {
           {alerts.length > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-orange text-black text-[10px] font-bold grid place-items-center num">{alerts.length}</span>}
         </IconBtn>
         <IconBtn label="Setări" onClick={() => go('settings')}><Settings size={18} /></IconBtn>
-      </header>
-
-      <div className="flex items-center gap-4 mb-5">
-        <button onClick={() => go('settings')} className="size-14 rounded-full overflow-hidden border-2 shrink-0 grid place-items-center bg-card2 text-xl font-semibold" style={{ borderColor: 'var(--accent)' }}>
+        <button onClick={() => go('settings')} aria-label="Profil" className="size-10 rounded-full overflow-hidden shrink-0 grid place-items-center bg-[#FF8A3D] text-black text-[16px] font-bold">
           {s.settings.photoId ? <Img id={s.settings.photoId} className="size-full" /> : s.settings.userName.slice(0, 1)}
         </button>
-        <div className="flex-1 min-w-0">
-          <motion.h1 key={greeting(now.getHours())} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="text-[24px] md:text-[30px] font-bold tracking-tight leading-tight">
-            {greeting(now.getHours())}, {s.settings.userName}.
-          </motion.h1>
-          <div className="text-[13px] text-mute">{fmtLong(now)}</div>
-        </div>
-        <div className="text-right shrink-0">
-          <div className="num text-[28px] md:text-[34px] font-semibold leading-none">{hm(now)}<span className="text-[14px] text-mute">:{String(now.getSeconds()).padStart(2, '0')}</span></div>
-          <div className="text-[12px] text-mute flex items-center justify-end gap-1 mt-1"><MapPin size={11} />{s.settings.city.name}</div>
-        </div>
-      </div>
+      </header>
+
+      <TodayTop />
 
       {/* Mod + editare */}
       <div className="flex items-center gap-2 mb-4">

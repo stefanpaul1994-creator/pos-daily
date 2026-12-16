@@ -9,6 +9,7 @@ import { go } from '../lib/router';
 import { useStore } from '../lib/store';
 import { PageHeader, Pill } from '../components/ui';
 import { Logo } from '../components/Logo';
+import { DTitle } from '../components/ds';
 
 export const MODULES = [
   { k: 'tasks', label: 'Task Manager', icon: ListChecks, color: '#0A84FF' },
@@ -33,18 +34,44 @@ export const MODULES = [
   { k: 'settings', label: 'Setări', icon: Settings, color: '#8E8E93' },
 ];
 
+function modSub(s: ReturnType<typeof useStore>['s'], k: string): string {
+  const t = new Date().toISOString().slice(0, 10);
+  const open = s.tasks.filter((x) => !x.done && !x.archived).length;
+  switch (k) {
+    case 'tasks': return open ? `${open} rămase` : 'Nimic restant';
+    case 'weather': return [s.settings.city.name, ...s.locations.filter((l) => l.name !== s.settings.city.name).map((l) => l.name)].slice(0, 2).join(' · ');
+    case 'traffic': return `${s.places.length} locuri salvate`;
+    case 'garage': return s.cars[0] ? [s.cars[0].name || s.cars[0].make, s.cars[0].km ? `${s.cars[0].km.toLocaleString('ro-RO')} km` : ''].filter(Boolean).join(' · ') : 'Adaugă o mașină';
+    case 'family': return s.family.map((m) => m.name).join(', ');
+    case 'home': { const u = s.bills.filter((b) => !b.paid).length; return u ? `${u} facturi neplătite` : 'Utilități la zi'; }
+    case 'business': { const n = [...s.biz, ...(s.bizRemote || [])].filter((b) => b.date >= t && b.status !== 'anulat').length; return n ? `${n} evenimente viitoare` : 'Inventar și evenimente'; }
+    case 'goals': return s.goals.length ? `${s.goals.length} obiective` : 'Progres anual';
+    case 'projects': { const n = s.projectsP.filter((p) => p.status === 'activ').length; return n ? `${n} în lucru` : 'Niciun proiect activ'; }
+    case 'notes': return `${s.notes.length} notițe`;
+    case 'memories': return `${s.memories.length} amintiri`;
+    case 'countdown': return `${s.countdowns.length} numărători`;
+    case 'health': return 'Pași, somn, apă, greutate';
+    case 'vault': return 'Documente criptate';
+    case 'settings': return 'Aspect și acces';
+    case 'm': return 'Module suplimentare';
+    default: return '';
+  }
+}
+
 export default function More() {
   const { s } = useStore();
   return (
     <div>
-      <PageHeader title="More" subtitle="Toate modulele P•OS" backTo="daily" />
-      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+      <PageHeader bare title="Toate modulele" backTo="daily" />
+      <DTitle eyebrow="P•OS / Bibliotecă" title="Toate modulele" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
         {MODULES.map((m, i) => (
-          <motion.button key={m.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }} whileTap={{ scale: 0.94 }}
-            onClick={() => go(m.k)} className="card rounded-[24px] aspect-square flex flex-col items-center justify-center gap-2 p-2 relative">
-            <div className="size-12 rounded-[16px] grid place-items-center" style={{ background: m.color + '1F', color: m.color }}><m.icon size={22} /></div>
-            <div className="text-[12.5px] font-medium text-center leading-tight">{m.label}</div>
-            {m.badge && <Pill className="absolute top-2 right-2">{m.badge}</Pill>}
+          <motion.button key={m.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }} whileTap={{ scale: 0.96 }}
+            onClick={() => go(m.k)} className="card rounded-[22px] p-4 min-h-[108px] flex flex-col items-start text-left relative">
+            <m.icon size={21} className="text-[#FF8A3D]" />
+            <div className="text-[15px] font-semibold leading-tight mt-auto pt-4">{m.label}</div>
+            <div className="text-[12.5px] text-mute leading-snug truncate w-full">{modSub(s, m.k) || '\u00a0'}</div>
+            {m.badge && <Pill className="absolute top-3 right-3">{m.badge}</Pill>}
           </motion.button>
         ))}
       </div>

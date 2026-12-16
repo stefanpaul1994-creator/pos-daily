@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BudgetTop } from '../components/Overviews';
 import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from 'recharts';
 import { Eye, EyeOff, Download, Plus, Pencil, Check, Repeat, Landmark, Receipt, CreditCard, Tags, TrendingUp, TrendingDown, Target , ScanLine } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -68,10 +69,11 @@ export default function Finance() {
 
   return (
     <div>
-      <PageHeader title="Finance" subtitle={`${LUNI[mo.getMonth()]} ${mo.getFullYear()}`} backTo="daily" actions={<>
+      <PageHeader bare title="Finance" subtitle={`${LUNI[mo.getMonth()]} ${mo.getFullYear()}`} backTo="daily" actions={<>
         <IconBtn label="Confidențialitate" active={P} onClick={() => update((d) => { d.settings.privacy = !d.settings.privacy; })}>{P ? <EyeOff size={17} /> : <Eye size={17} />}</IconBtn>
         <IconBtn label="Export CSV" onClick={exportCSV}><Download size={17} /></IconBtn>
       </>} />
+      <BudgetTop />
 
       <div className="flex gap-2 mb-4">
         <Btn variant="primary" className="flex-1" icon={<Plus size={16} />} onClick={() => q('expense')}>Cheltuială</Btn>

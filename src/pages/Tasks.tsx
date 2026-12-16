@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TasksTop } from '../components/Overviews';
 import { AnimatePresence, motion, Reorder, useDragControls, useMotionValue, useTransform } from 'framer-motion';
 import { Plus, GripVertical, Check, Clock, Archive, ArchiveRestore, ChevronDown, Repeat, Trash2, CalendarClock, ListChecks } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -29,7 +30,8 @@ export default function Tasks() {
 
   return (
     <div>
-      <PageHeader title="Task Manager" subtitle={`${tt.done} din ${tt.total} finalizate azi${tt.overdue.length ? ` · ${tt.overdue.length} restante` : ''}`} backTo="daily" actions={<IconBtn label="Sarcină nouă" active onClick={() => q('task', cat !== 'all' ? { cat } : {})}><Plus size={18} /></IconBtn>} />
+      <PageHeader bare title="Task Manager" subtitle={`${tt.done} din ${tt.total} finalizate azi${tt.overdue.length ? ` · ${tt.overdue.length} restante` : ''}`} backTo="daily" actions={<IconBtn label="Sarcină nouă" active onClick={() => q('task', cat !== 'all' ? { cat } : {})}><Plus size={18} /></IconBtn>} />
+      <TasksTop />
 
       <Card className="mb-4">
         <div className="flex items-center gap-5">

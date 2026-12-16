@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ProjectsTop } from '../components/Overviews';
 import { motion } from 'framer-motion';
 import { Plus, ExternalLink, Check, Trash2, FolderKanban, ListChecks } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -26,7 +27,8 @@ export default function Projects() {
 
   return (
     <div>
-      <PageHeader title="P•OS Projects" subtitle="Proiecte personale și digitale" backTo="more" actions={<IconBtn label="Proiect nou" active onClick={() => setSheet('new')}><Plus size={18} /></IconBtn>} />
+      <PageHeader bare title="P•OS Projects" subtitle="Proiecte personale și digitale" backTo="more" actions={<IconBtn label="Proiect nou" active onClick={() => setSheet('new')}><Plus size={18} /></IconBtn>} />
+      <ProjectsTop onOpen={(p) => setSheet(p)} />
       <Segmented className="mb-4" value={filter} onChange={setFilter} options={[{ value: 'active', label: 'Active' }, { value: 'all', label: 'Toate' }]} />
       <div className="grid md:grid-cols-2 gap-3">
         {list.map((p) => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GarageTop } from '../components/Overviews';
 import { LineChart, Line, XAxis, Tooltip, ResponsiveContainer, YAxis } from 'recharts';
 import { Plus, Pencil, Fuel, Wrench, ShieldCheck, Bell, Car as CarIcon, Trash2, Gauge } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -31,10 +32,11 @@ export default function Garage({ sub }: { sub: string[] }) {
   if (car) return <CarDetail car={car} />;
   return (
     <div>
-      <PageHeader title="My Garage" subtitle={`${s.cars.length} ${s.cars.length === 1 ? 'mașină' : 'mașini'}`} backTo="more" actions={<>
+      <PageHeader bare title="My Garage" subtitle={`${s.cars.length} ${s.cars.length === 1 ? 'mașină' : 'mașini'}`} backTo="more" actions={<>
         <IconBtn label="Avertizări" onClick={() => setAlerts(true)}><Bell size={17} /></IconBtn>
         <IconBtn label="Mașină nouă" active onClick={() => setAdding(true)}><Plus size={18} /></IconBtn>
       </>} />
+      <GarageTop />
       <div className="grid md:grid-cols-2 gap-3">
         {s.cars.map((c) => {
           const next = [...c.docs.filter((d) => d.expires).map((d) => ({ l: d.label, d: d.expires! })), ...c.services.filter((x) => x.nextDate).map((x) => ({ l: x.label, d: x.nextDate! }))].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 3);

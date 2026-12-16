@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { FamilyTop } from '../components/Overviews';
 import { motion } from 'framer-motion';
 import { Plus, Shuffle, Heart, Plane, ShoppingCart, Check, Trash2, Cake, Baby, ImagePlus, Users } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -25,7 +26,8 @@ export default function Family() {
 
   return (
     <div>
-      <PageHeader title="Family" subtitle={s.family.map((m) => m.name).join(' · ')} backTo="more" actions={<IconBtn label="Membru nou" active onClick={() => setSheet({ k: 'member' })}><Plus size={18} /></IconBtn>} />
+      <PageHeader bare title="Family" subtitle={s.family.map((m) => m.name).join(' · ')} backTo="more" actions={<IconBtn label="Membru nou" active onClick={() => setSheet({ k: 'member' })}><Plus size={18} /></IconBtn>} />
+      <FamilyTop />
 
       <div className="grid lg:grid-cols-3 gap-3 mb-6">
         {lucas?.birth && (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GardenTop } from '../components/Overviews';
 import { Plus, ExternalLink, Users, FileSignature, UserCheck, Wallet, TrendingUp, TrendingDown, Target, Database, CalendarDays, RefreshCw, LogOut, Link2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useWeather, wmo } from '../lib/weather';
@@ -71,10 +72,11 @@ export default function Business() {
 
   return (
     <div>
-      <PageHeader title="Grădina cu Trandafiri" subtitle="Business · Movilița, Ialomița" backTo="more" actions={<>
+      <PageHeader bare title="Grădina cu Trandafiri" subtitle="Business · Movilița, Ialomița" backTo="more" actions={<>
         <IconBtn label="Deschide aplicația Grădinii" onClick={() => openUrl(s.settings.gradinaUrl)}><ExternalLink size={17} /></IconBtn>
         <IconBtn label="Eveniment nou" active onClick={() => setSheet({ k: 'ev' })}><Plus size={18} /></IconBtn>
       </>} />
+      <GardenTop />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <Card className="col-span-2" onClick={next ? () => (next.source ? openUrl(s.settings.gradinaUrl) : setSheet({ k: 'ev', item: next })) : undefined}>

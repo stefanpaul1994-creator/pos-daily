@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HomeTop } from '../components/Overviews';
 import { BarChart, Bar as RBar, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Plus, Zap, Flame, Droplet, Wifi, Trash, Wrench, ShieldCheck, Hammer, Cpu, Check, Receipt } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -31,7 +32,8 @@ export default function HomePage() {
 
   return (
     <div>
-      <PageHeader title="Home Manager" subtitle="Facturi, întreținere, garanții" backTo="more" />
+      <PageHeader bare title="Home Manager" subtitle="Facturi, întreținere, garanții" backTo="more" />
+      <HomeTop />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <Card className="col-span-2" onClick={() => setSheet({ k: 'garbage' })}>
           <div className="text-[12px] text-mute uppercase tracking-wider flex items-center gap-1"><Trash size={13} />Colectare gunoi</div>

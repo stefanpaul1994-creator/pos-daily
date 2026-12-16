@@ -145,7 +145,14 @@ export function Pill({ children, color, className }: { children: ReactNode; colo
 }
 
 /* ---------- Pagină ---------- */
-export function PageHeader({ title, subtitle, actions, backTo }: { title: string; subtitle?: string; actions?: ReactNode; backTo?: string | false }) {
+export function PageHeader({ title, subtitle, actions, backTo, bare }: { title: string; subtitle?: string; actions?: ReactNode; backTo?: string | false; bare?: boolean }) {
+  if (bare) return (
+    <div className="flex items-center gap-3 mb-3 pt-1" aria-label={title}>
+      {backTo !== false && <IconBtn label="Înapoi" onClick={() => (backTo ? go(backTo) : back())}><ChevronLeft size={20} /></IconBtn>}
+      <div className="flex-1" />
+      <div className="flex gap-2 shrink-0">{actions}</div>
+    </div>
+  );
   return (
     <div className="flex items-center gap-3 mb-5 pt-1">
       {backTo !== false && (

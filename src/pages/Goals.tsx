@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GoalsTop } from '../components/Overviews';
 import { motion } from 'framer-motion';
 import { Plus, Target, Check, Trash2, Minus } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -30,7 +31,8 @@ export default function Goals() {
 
   return (
     <div>
-      <PageHeader title="Obiective personale" subtitle={`${goals.length} obiective · ${goals.filter((g) => g.current >= g.target).length} atinse`} backTo="more" actions={<IconBtn label="Obiectiv nou" active onClick={() => setSheet('new')}><Plus size={18} /></IconBtn>} />
+      <PageHeader bare title="Obiective personale" subtitle={`${goals.length} obiective · ${goals.filter((g) => g.current >= g.target).length} atinse`} backTo="more" actions={<IconBtn label="Obiectiv nou" active onClick={() => setSheet('new')}><Plus size={18} /></IconBtn>} />
+      <GoalsTop onOpen={(id) => setOpen(id)} />
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
         {goals.map((g) => {
           const p = pct(g.current, g.target); const msDone = g.milestones.filter((m) => m.done).length;

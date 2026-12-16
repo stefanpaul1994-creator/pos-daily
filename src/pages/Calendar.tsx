@@ -1,4 +1,5 @@
 import { allBiz } from '../lib/insights';
+import { AgendaTop } from '../components/Overviews';
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Plus, Upload, Repeat, Bell, MapPin, CalendarDays } from 'lucide-react';
@@ -55,11 +56,12 @@ export default function CalendarPage() {
 
   return (
     <div>
-      <PageHeader title="Calendar" subtitle={next ? `Următoarea: ${next.title} · ${next.occ === today() ? `în ${fmtDuration(toMin(next.start) - nowM)}` : relDay(next.occ)}` : 'Nicio activitate viitoare'} backTo="daily"
+      <PageHeader bare title="Calendar" subtitle={next ? `Următoarea: ${next.title} · ${next.occ === today() ? `în ${fmtDuration(toMin(next.start) - nowM)}` : relDay(next.occ)}` : 'Nicio activitate viitoare'} backTo="daily"
         actions={<>
           <IconBtn label="Importă .ics" onClick={() => fileRef.current?.click()}><Upload size={17} /></IconBtn>
           <IconBtn label="Eveniment nou" active onClick={() => q('event', { date: sel })}><Plus size={18} /></IconBtn>
         </>} />
+      <AgendaTop sel={sel} setSel={(d) => { setSel(d); setMonth(d.slice(0, 7) + '-01'); }} />
       <input ref={fileRef} type="file" accept=".ics,text/calendar" className="hidden" onChange={async (e) => {
         const f = e.target.files?.[0]; if (!f) return; const evs = parseICS(await f.text());
         update((d) => { d.events.push(...evs); }); toast(`${evs.length} evenimente importate`); e.target.value = '';

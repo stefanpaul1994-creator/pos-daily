@@ -9,6 +9,7 @@ const I = () => import('../tools/Insights');
 const F = () => import('../tools/Focus');
 export const TOOLS: ToolDef[] = [
   { k: 'command', title: 'Command Center', sub: 'Scrii sau dictezi: cheltuială, sarcină, programare — confirmi și gata', icon: Terminal, color: '#FF6B00', sec: '27', C: lazy(() => import('../tools/Command')) },
+  { k: 'quick', title: 'Acțiuni rapide', sub: 'Sarcină, cheltuială, programare, cumpărături, alimentare, notiță', icon: Zap, color: '#FF8A3D', sec: 'design 03', C: lazy(() => import('../components/Overviews').then((m) => ({ default: m.QuickActions }))) },
   { k: 'sixty', title: 'Ziua în 60 de secunde', sub: 'Plecare, decizie, familie — rezolvi sau amâni direct', icon: Zap, color: '#FF6B00', sec: '100', C: lazy(() => I().then((m) => ({ default: m.Sixty }))) },
   { k: 'inbox', title: 'Smart Inbox', sub: 'Toate mementourile într-un loc, cu amânare și observații', icon: InboxI, color: '#0A84FF', sec: '37 · 44 · 45', C: lazy(() => I().then((m) => ({ default: m.Inbox }))) },
   { k: 'score', title: 'Daily Score', sub: 'Scorul zilei din sarcini, sănătate, buget și focus', icon: Gauge, color: '#30D158', sec: '42', C: lazy(() => I().then((m) => ({ default: m.Score }))) },
