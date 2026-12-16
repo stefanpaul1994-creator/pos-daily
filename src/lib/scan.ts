@@ -67,6 +67,8 @@ const RULES: [RegExp, string][] = [
   [/emag|altex|flanco|dedeman|ikea|leroy|hornbach|brico|jysk|mathaus|praktiker/i, 'Casă'],
   [/zara|h ?& ?m|reserved|decathlon|about you|answear|bershka|pull ?& ?bear|c ?& ?a|pepco|sinsay/i, 'Haine'],
   [/smyths|noriel|pampers|babyshop|kidso|bebe|jucari/i, 'Copil'],
+  [/superbet|betano|casa pariurilor|netbet|unibet|fortuna|mozzart|maxbet|stanleybet|admiral|loto/i, 'Divertisment'],
+  [/canva|adobe|microsoft|dropbox|notion/i, 'Abonamente'],
   [/cinema|cinema city|happy ?cinema|bilet|iabilet|eventim|teatru/i, 'Divertisment'],
   [/rat[ăa]|credit|leasing/i, 'Credit'],
   [/salariu|salary|payroll/i, 'Salariu'],
@@ -81,6 +83,19 @@ export function guessCategory(title: string, s: AppState, type: 'expense' | 'inc
   for (const [re, cat] of RULES) if (re.test(title) && s.categories.includes(cat)) return cat;
   return type === 'income' ? (s.categories.includes('Alte venituri') ? 'Alte venituri' : s.categories[0]) : (s.categories.includes('Altele') ? 'Altele' : s.categories[0]);
 }
+
+// lunile, inclusiv confuziile frecvente ale OCR-ului (ex. „DEC” citit „pec”)
+const MON: Record<string, number> = { ian: 1, jan: 1, feb: 2, mar: 3, apr: 4, mai: 5, may: 5, iun: 6, jun: 6, iul: 7, jul: 7, aug: 8, sep: 9, oct: 10, noi: 11, nov: 11, dec: 12, pec: 12, oec: 12, dee: 12, dcc: 12 };
+const monthTok = (t: string) => MON[t.toLowerCase().replace(/[^a-z]/g, '').slice(0, 3)];
+/** curăță titlul: scoate ziua, luna și „gunoiul” OCR din iconițe (&, /, i), \w, =) …) de la început și sfârșit */
+function tidy(t: string): string {
+  const w = t.replace(AMT, ' ').replace(/\b(RON|LEI)\b/gi, ' ').replace(/[|•·_=~<>«»—–]/g, ' ').split(/\s+/).filter(Boolean);
+  const junk = (x: string, i: number) => (i === 0 && /^\d{1,2}$/.test(x)) || (/^[a-z]{3}\.?$/i.test(x) && monthTok(x) && x.length <= 4 && x === x.toUpperCase() || /^(pec|oec|dee)\.?$/i.test(x)) || x.replace(/[^\p{L}\p{N}]/gu, '').length < 2 && !/^\d$/.test(x);
+  while (w.length && junk(w[0], 0)) w.shift();
+  while (w.length && junk(w[w.length - 1], 1)) w.pop();
+  return w.join(' ').replace(/^[*.,:;-]+|[*.,:;-]+$/g, '').trim();
+}
+const letters = (t: string) => t.replace(/[^\p{L}]/gu, '').length;
 
 const NOISE = /^(sold|disponibil|balance|total ?cont|iban|ro\d{2}|cont curent|tranzac|istoric|astăzi|ieri|azi|search|caut|filtre|card|plăți|transfer(uri)?$)/i;
 const clean = (t: string) => t.replace(AMT, '').replace(/\b(RON|LEI)\b/gi, '').replace(/[|•·*_=~<>«»]/g, ' ').replace(/\s{2,}/g, ' ').trim();
@@ -106,17 +121,26 @@ export function parseText(text: string, s: AppState, todayIso: string): ScanItem
   let curDate = todayIso;
   lines.forEach((full, i) => {
     const d = findDate(full, year); if (d) curDate = d;
+    if (/ieri/i.test(full) && !AMT.test(full)) { const x = new Date(todayIso); x.setDate(x.getDate() - 1); curDate = x.toISOString().slice(0, 10); }
+    if (/^(azi|astăzi|astazi)\b/i.test(full) && !AMT.test(full)) curDate = todayIso;
     const l = noDates(full);
-    if (/ieri/i.test(l) && !AMT.test(l)) { const x = new Date(todayIso); x.setDate(x.getDate() - 1); curDate = x.toISOString().slice(0, 10); }
-    if (/^(azi|astăzi|astazi)\b/i.test(l) && !AMT.test(l)) curDate = todayIso;
     const m = l.match(AMT); if (!m || NOISE.test(l)) return;
     const amount = toNumber(m[2]); if (!amount) return;
-    let title = clean(l);
-    if (title.replace(/[^a-zA-Zăîâșț]/g, '').length < 3) title = clean(noDates(lines[i - 1] || ''));
+    const prev = lines[i - 1] || '';
+    // descrierea: pe aceeași linie, altfel pe linia de deasupra (layout tip BT / BCR / ING: comerciant sus, sumă jos)
+    let title = tidy(l);
+    if (letters(title) < 3 && prev && !AMT.test(noDates(prev))) title = tidy(noDates(prev));
     if (NOISE.test(title)) return;
+    // data în coloană: „16” pe linia de sus, „DEC” la începutul liniei cu suma
+    let date = d || curDate;
+    const day = prev.match(/^\s*(\d{1,2})\b/); const mon = monthTok(l.trim().split(/\s+/)[0] || '');
+    if (day && mon && +day[1] >= 1 && +day[1] <= 31) {
+      let y = year; const iso = (yy: number) => `${yy}-${pad(mon)}-${pad(+day[1])}`;
+      if (iso(y) > todayIso) y -= 1; date = iso(y);
+    }
     const type: 'expense' | 'income' = m[1] === '+' ? 'income' : 'expense';
     title = title.slice(0, 40) || 'Tranzacție';
-    out.push({ amount, title, date: d || curDate, type, category: guessCategory(title, s, type) });
+    out.push({ amount, title, date, type, category: guessCategory(title, s, type) });
   });
   return out.slice(0, 30);
 }
