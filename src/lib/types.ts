@@ -128,7 +128,12 @@ export interface Settings {
   garbage: Garbage[];
   reduceMotion?: boolean;
   briefingVoice?: string; briefingRate?: number; briefingAuto?: boolean; lastBriefing?: string;
+  /** setări suplimentare pentru extensii (teme, scor, concediu …) */
+  ext?: Record<string, any>;
 }
+
+/** Înregistrare generică pentru modulele de tip listă (Inventar, Colete, CRM …). */
+export interface Rec { id: ID; createdAt: string; [k: string]: any }
 
 export interface AppState {
   version: number;
@@ -148,6 +153,8 @@ export interface AppState {
   subs: Subscription[];
   mortgage?: Mortgage;
   installments: Installment[];
+  /** colecțiile modulelor generice, pe cheie de modul */
+  col: Record<string, Rec[]>;
   cars: Car[];
   family: Member[];
   vacations: Vacation[];

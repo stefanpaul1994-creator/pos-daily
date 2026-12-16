@@ -1,5 +1,8 @@
 import { motion } from 'framer-motion';
-import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Timer, StickyNote, Bot, Settings, Navigation, AudioLines, Lock, Images, FolderKanban, Watch, Smartphone } from 'lucide-react';
+import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Timer, StickyNote, Bot, Settings, Navigation, AudioLines, Lock, Images, FolderKanban, Watch, Smartphone, Blocks } from 'lucide-react';
+import { COLS, COL_GROUPS } from '../modules/defs';
+import { ColTile } from './Collection';
+import { rows as getRows } from '../lib/col';
 import { go } from '../lib/router';
 import { useStore } from '../lib/store';
 import { PageHeader, Pill } from '../components/ui';
@@ -24,6 +27,7 @@ export const MODULES = [
   { k: 'assistant', label: 'Asistent P•AI', icon: Bot, color: '#BF5AF2' },
   { k: 'native/watch', label: 'P•OS Watch', icon: Watch, color: '#8E8E93', badge: 'nativ' },
   { k: 'native/island', label: 'P•OS Island', icon: Smartphone, color: '#8E8E93', badge: 'nativ' },
+  { k: 'm', label: 'Extensii P•OS', icon: Blocks, color: '#FF6B00', badge: String(COLS.length) },
   { k: 'settings', label: 'Setări', icon: Settings, color: '#8E8E93' },
 ];
 
@@ -42,6 +46,14 @@ export default function More() {
           </motion.button>
         ))}
       </div>
+      {COL_GROUPS.map((g) => (
+        <div key={g} className="mt-6">
+          <div className="text-[13px] uppercase tracking-wide text-mute mb-2 px-1">{g}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {COLS.filter((c) => c.group === g).map((c) => <ColTile key={c.key} c={c} count={getRows(s, c.key).filter((r) => !c.done?.(r)).length} />)}
+          </div>
+        </div>
+      ))}
       <div className="mt-10 flex flex-col items-center gap-2 text-center opacity-80">
         <Logo size={22} sub />
         <div className="text-[11px] text-mute">v1.0 · date stocate local{s.settings.lastSync ? ` · ultima sincronizare ${new Date(s.settings.lastSync).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' })}` : ' · sincronizare neconfigurată'}</div>

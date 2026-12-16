@@ -3,6 +3,7 @@ import { addMonths, daysUntil, daysInMonth, expandEvents, monthKey, nextAnnivers
 import { sum, money } from './format';
 import type { Weather } from './weather';
 import { rainFrom } from './weather';
+import { colAlerts } from './col';
 
 /** Evenimentele Grădinii: introduse manual + preluate din aplicația Grădinii (doar citire). */
 export const allBiz = (s: AppState) => [...s.biz, ...(s.bizRemote || [])];
@@ -104,6 +105,7 @@ export function computeAlerts(s: AppState): Alert[] {
     const n = nextAnniversary(m.birth); const d = daysUntil(n);
     if (d <= 7) out.push({ id: `bday:${m.id}:${n}`, title: `Ziua lui ${m.name}`, body: d === 0 ? 'Astăzi!' : `în ${zile(d)}`, level: 'info', route: 'family' });
   }
+  out.push(...colAlerts(s));
   return out.filter((a) => !s.dismissed.includes(a.id)).sort((a, b) => ['danger', 'warn', 'info'].indexOf(a.level) - ['danger', 'warn', 'info'].indexOf(b.level));
 }
 

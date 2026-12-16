@@ -71,7 +71,7 @@ export function initialState(): AppState {
     ],
     events: [], tasks: [], txs: [], recurring: [],
     categories: DEFAULT_CATEGORIES,
-    balance: 0, savings: 0, installments: [],
+    balance: 0, savings: 0, installments: [], col: {},
     bills: [], subs: [],
     cars: [],
     family: [

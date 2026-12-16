@@ -35,6 +35,7 @@ const pages: Record<string, React.LazyExoticComponent<React.ComponentType<any>>>
   memories: lazy(() => import('./pages/Memories')),
   vault: lazy(() => import('./pages/Vault')),
   native: lazy(() => import('./pages/Native')),
+  m: lazy(() => import('./pages/Collection')),
 };
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 
