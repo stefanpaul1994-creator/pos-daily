@@ -71,6 +71,7 @@ const RULES: [RegExp, string][] = [
   [/zara|h ?& ?m|reserved|decathlon|about you|answear|bershka|pull ?& ?bear|c ?& ?a|pepco|sinsay/i, 'Haine'],
   [/smyths|noriel|pampers|babyshop|kidso|bebe|jucari/i, 'Copil'],
   [BET_RE, 'Pariuri sportive'],
+  [/narghil|nargil|shisha|hookah|tutungeri|tobacco|tabac|smoke ?shop|adalya|al ?fakher|darkside|fumari|tangiers/i, 'Arome narghilea'],
   [/superbet|betano|casa pariurilor|netbet|unibet|fortuna|mozzart|maxbet|stanleybet|admiral|loto/i, 'Divertisment'],
   [/canva|adobe|microsoft|dropbox|notion/i, 'Abonamente'],
   [/cinema|cinema city|happy ?cinema|bilet|iabilet|eventim|teatru/i, 'Divertisment'],
