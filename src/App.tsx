@@ -66,6 +66,12 @@ export default function App() {
     }).catch(() => {});
   }, [ready]);
 
+  // Automatizări create de utilizator: o rulare pe zi, la deschidere
+  useEffect(() => {
+    if (!ready || !(s.col?.auto || []).some((r) => r.active && r.lastRun !== today())) return;
+    import('./tools/Extra').then(({ runRules }) => { let n = 0; update((d) => { n = runRules(d); }, { silent: true }); if (n) toast(`Automatizări: ${n} acțiuni`); });
+  }, [ready]);
+
   // Sincronizare automată (dacă este configurată)
   const syncing = useRef(false);
   useEffect(() => {

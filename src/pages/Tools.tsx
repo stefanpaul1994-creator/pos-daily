@@ -1,12 +1,14 @@
 import { lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
-import { Terminal, Inbox as InboxI, Gauge, FileBarChart, History, Zap, Timer, ParkingCircle, Mic, MonitorSmartphone } from 'lucide-react';
+import { GitCommitVertical, Landmark, Mail as MailI, PlugZap, Workflow, CalendarClock, DatabaseBackup, FileSpreadsheet, Split as SplitI, CalendarCheck, CarFront, Share2, Terminal, Inbox as InboxI, Gauge, FileBarChart, History, Zap, Timer, ParkingCircle, Mic, MonitorSmartphone } from 'lucide-react';
 import { go } from '../lib/router';
 import { PageHeader, Skeleton } from '../components/ui';
 
 export interface ToolDef { k: string; title: string; sub: string; icon: any; color: string; sec: string; C: React.LazyExoticComponent<React.ComponentType<any>>; full?: boolean; base?: string }
 const I = () => import('../tools/Insights');
 const F = () => import('../tools/Focus');
+const E = () => import('../tools/Extra');
+const LE = (k: string) => lazy(() => E().then((m: any) => ({ default: m[k] })));
 export const TOOLS: ToolDef[] = [
   { k: 'command', title: 'Command Center', sub: 'Scrii sau dictezi: cheltuială, sarcină, programare — confirmi și gata', icon: Terminal, color: '#FF6B00', sec: '27', C: lazy(() => import('../tools/Command')) },
   { k: 'quick', title: 'Acțiuni rapide', sub: 'Sarcină, cheltuială, programare, cumpărături, alimentare, notiță', icon: Zap, color: '#FF8A3D', sec: 'design 03', C: lazy(() => import('../components/Overviews').then((m) => ({ default: m.QuickActions }))) },
@@ -18,6 +20,18 @@ export const TOOLS: ToolDef[] = [
   { k: 'focus', title: 'P•OS Focus', sub: 'Pomodoro și timpul real pe activități', icon: Timer, color: '#FFD60A', sec: '59 · 88', C: lazy(() => F().then((m) => ({ default: m.Focus }))) },
   { k: 'parking', title: 'Smart Parking', sub: 'Unde ai parcat, cât timp mai ai, cost', icon: ParkingCircle, color: '#64D2FF', sec: '61', C: lazy(() => F().then((m) => ({ default: m.Parking }))) },
   { k: 'voice', title: 'Voice Notes', sub: 'Înregistrări cu transcriere, transformate în sarcini', icon: Mic, color: '#FF453A', sec: '54', C: lazy(() => import('../tools/Voice')) },
+  { k: 'day', title: 'Ziua mea', sub: 'Timp liber între programări · Întârzii 15/30 min', icon: CalendarClock, color: '#30D158', sec: '68 · 69', C: LE('DayPlan') },
+  { k: 'timeline', title: 'Life Timeline', sub: 'Cronologia vieții din amintiri, proiecte, mașină, sănătate', icon: GitCommitVertical, color: '#FF375F', sec: '26', C: LE('Timeline') },
+  { k: 'credit', title: 'Credit Manager', sub: 'Principal vs dobândă, grafic, simulare plată anticipată', icon: Landmark, color: '#0A84FF', sec: '34', C: LE('Credit') },
+  { k: 'close', title: 'Închiderea lunii', sub: 'Rezultat, verificări, transfer la economii', icon: CalendarCheck, color: '#30D158', sec: '95', C: LE('MonthClose') },
+  { k: 'csv', title: 'Import extras CSV', sub: 'Tranzacții din banca ta, cu verificare de duplicate', icon: FileSpreadsheet, color: '#64D2FF', sec: '92', C: LE('CsvImport') },
+  { k: 'split', title: 'Împarte o plată', sub: 'Un bon pe mai multe categorii', icon: SplitI, color: '#FFD60A', sec: '93', C: LE('Split') },
+  { k: 'garagepro', title: 'Garaj Pro', sub: 'Cost/km, consum, costuri anuale, anvelope', icon: CarFront, color: '#8E8E93', sec: '31', C: LE('GaragePro') },
+  { k: 'mail', title: 'Asistent e-mail', sub: 'Lipești un e-mail → colet, factură, programare', icon: MailI, color: '#FF9F0A', sec: '50', C: LE('Mail') },
+  { k: 'share', title: 'Partajează lista', sub: 'Copie doar pentru citire a listei de cumpărături', icon: Share2, color: '#FF375F', sec: '97', C: LE('ShareList') },
+  { k: 'auto', title: 'Automatizări', sub: 'Reguli „când… atunci…” cu simulare', icon: Workflow, color: '#BF5AF2', sec: '58 · 99', C: LE('Automations') },
+  { k: 'connections', title: 'Conexiuni și permisiuni', sub: 'Ce servicii sunt active și ce primesc', icon: PlugZap, color: '#FFD60A', sec: '55 · 98', C: LE('Connections') },
+  { k: 'backup', title: 'Backup și sincronizare', sub: 'Starea sincronizării și conținutul backupului', icon: DatabaseBackup, color: '#8E8E93', sec: '80', C: LE('Backup') },
   { k: 'standby', title: 'StandBy', sub: 'Ceas mare pentru birou și noptieră, mod noapte', icon: MonitorSmartphone, color: '#8E8E93', sec: '41', C: lazy(() => import('../tools/StandBy')), full: true },
 ];
 export const TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.k, t]));

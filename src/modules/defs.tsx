@@ -796,6 +796,24 @@ export const COLS: ColDef[] = [
     sort: (a, b) => String(b.date).localeCompare(String(a.date)),
   },
   {
+    key: 'handover', title: 'Mă ocup eu', sub: 'Cine preia ce, între Paul și Elena — fără sarcini dublate', icon: Users2, color: '#BF5AF2', group: 'Familie', sec: '66',
+    fields: () => [
+      { k: 'title', label: 'Ce trebuie făcut', type: 'text', required: true, placeholder: 'ex. Ridic coletul de la easybox' },
+      { k: 'who', label: 'Se ocupă', type: 'select', options: [{ value: '', label: '— nimeni încă —' }, { value: 'Paul', label: 'Paul' }, { value: 'Elena', label: 'Elena' }] },
+      { k: 'due', label: 'Până la', type: 'date' },
+      { k: 'notes', label: 'Detalii', type: 'textarea' },
+    ],
+    name: (r) => r.title,
+    line: (r) => join(r.who ? `se ocupă ${r.who}` : 'nepreluat', r.due && `până ${fd(r.due)}`),
+    badge: (r) => (r.done ? { t: 'făcut', c: '#30D158' } : !r.who ? { t: 'liber', c: '#FF9F0A' } : due(r.due)),
+    done: (r) => !!r.done,
+    acts: (r, c) => r.done ? [] : [
+      ...(!r.who || r.who !== 'Paul' ? [{ label: 'Mă ocup eu', tone: 'primary' as const, run: () => { c.patch(r.id, { who: 'Paul', takenAt: today() }); c.toast('Preluat de tine'); } }] : []),
+      ...(r.who === 'Paul' ? [{ label: 'Predau Elenei', run: () => c.patch(r.id, { who: 'Elena' }) }, { label: 'Pune în sarcinile mele', run: () => { c.update((d) => { d.tasks.push({ id: uid(), title: r.title, cat: 'family', priority: 2, due: r.due, recurrence: 'none', subtasks: [], done: false, order: d.tasks.length, createdAt: new Date().toISOString() }); }); c.toast('Adăugat în sarcini'); } }] : []),
+      { label: 'Făcut', run: () => c.patch(r.id, { done: true, doneAt: today() }) },
+    ],
+  },
+  {
     key: 'resume', title: 'Reluarea unui proiect', sub: 'Ultima decizie, ce e blocat, prima acțiune data viitoare', icon: RotateCcw, color: '#BF5AF2', group: 'Organizare', sec: '89',
     fields: (s) => [
       { k: 'project', label: 'Proiect', type: 'select', options: [{ value: '', label: '— alege —' }, ...(s.projectsP || []).map((p) => ({ value: p.name, label: p.name })), { value: 'Amenajări', label: 'Amenajări' }, { value: 'Altul', label: 'Altul' }] },
