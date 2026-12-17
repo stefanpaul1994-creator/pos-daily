@@ -10,18 +10,20 @@ import { fb } from './sync';
  */
 
 export type FamVis = 'off' | 'partner' | 'family';
-export interface FamShareCfg { vis: FamVis; edit: boolean; expires?: string; mode?: 'busy' | 'full' }
+export interface FamShareCfg { vis: FamVis; edit: boolean; expires?: string; mode?: 'busy' | 'full' | 'sums' }
 export interface FamMeta { owner: string; ownerName: string; edit: boolean; vis: FamVis; expires?: string }
 export interface FamInfo { fid: string; name: string }
 
-export interface FamCat { k: string; label: string; desc: string; busy?: boolean }
+export interface FamCat { k: string; label: string; desc: string; busy?: boolean; derived?: boolean; sums?: boolean }
 export const FAM_CATS: FamCat[] = [
   { k: 'shopping', label: 'Cumpărături', desc: 'Lista de cumpărături — bifat pe un telefon apare bifat pe ambele' },
   { k: 'tasks', label: 'Sarcini Familie & Casă', desc: 'Sarcinile din categoriile Familie și Casă' },
   { k: 'events', label: 'Agenda familiei', desc: 'Evenimentele din categoria Familie (ex. pediatru, vacanțe)' },
   { k: 'busy', label: 'Calendarul personal', desc: 'Evenimentele personale și de serviciu — complet sau doar „Ocupat”', busy: true },
   { k: 'handover', label: 'Mă ocup eu', desc: 'Sarcinile preluate / predate între voi' },
-  { k: 'shared', label: 'Cheltuieli comune', desc: 'Doar cheltuielile marcate comune — finanțele personale rămân private' },
+  { k: 'budget', label: 'Bugetul familiei', desc: 'Doar totalul lunar al cheltuielilor comune și cât a pus fiecare — fără ce s-a cumpărat', derived: true },
+  { k: 'mortgage', label: 'Credit ipotecar', desc: 'Rata, soldul rămas, dobânda și scadența', derived: true },
+  { k: 'shared', label: 'Lista cheltuielilor comune', desc: 'Opțional: fiecare cheltuială comună — doar sume sau și descrierea. Cheltuielile personale nu se partajează niciodată', sums: true },
   { k: 'growth', label: 'Profil Lucas', desc: 'Creștere, măsurători și notițe — pentru părinții autorizați' },
 ];
 export const VIS_LABEL: Record<FamVis, string> = { off: 'Doar eu', partner: 'Partenerul', family: 'Familia' };
@@ -44,8 +46,28 @@ function rawOf(s: AppState, cat: string): any[] {
       ...(s.events || []).filter((e) => e.cat === 'personal' || e.cat === 'work'),
       ...(s.col.fambusy || []),
     ];
+    case 'budget': return [...budgetItems(s), ...(s.col.fambudget || [])];
+    case 'mortgage': return [...(s.mortgage ? [{ id: 'ipoteca', title: `Credit ipotecar${s.mortgage.bank ? ' · ' + s.mortgage.bank : ''}`, ...s.mortgage }] : []), ...(s.col.fammortgage || [])];
     default: return s.col[cat] || [];
   }
+}
+
+/** Bugetul familiei: totaluri lunare din cheltuielile comune (ultimele 12 luni), fără titluri. */
+function budgetItems(s: AppState): any[] {
+  const by: Record<string, { total: number; paid: Record<string, number>; n: number }> = {};
+  for (const r of s.col.shared || []) {
+    if (r._fam) continue;
+    const m = String(r.date || '').slice(0, 7); if (!m) continue;
+    const b = (by[m] ||= { total: 0, paid: {}, n: 0 });
+    const a = Number(r.amount) || 0; b.total += a; b.n++;
+    const w = r.paidBy || '—'; b.paid[w] = (b.paid[w] || 0) + a;
+  }
+  return Object.keys(by).sort().slice(-12).map((m) => ({ id: m, title: `Buget familie ${m}`, month: m, total: Math.round(by[m].total * 100) / 100, paid: by[m].paid, count: by[m].n }));
+}
+/** Categoria se trimite transformată (rezumat / „Ocupat” / doar sume) → la celălalt e mereu doar vizualizare. */
+export function isDerived(cat: string, cfg?: FamShareCfg) {
+  const c = FAM_CATS.find((x) => x.k === cat);
+  return !!(c?.busy || c?.derived || (c?.sums && (cfg?.mode || 'sums') !== 'full'));
 }
 const titleOf = (x: any) => String(x.title || x.name || x.date || 'Element');
 
@@ -60,6 +82,7 @@ export function myItems(s: AppState, me: string, cat: string, cfg?: FamShareCfg)
       if (cat === 'busy') data = cfg.mode === 'full'
         ? { id: x.id, title: x.title, date: x.date, start: x.start, end: x.end, allDay: x.allDay, location: x.location }
         : { id: x.id, title: 'Ocupat', date: x.date, start: x.start, end: x.end, allDay: x.allDay };
+      if (cat === 'shared' && (cfg.mode || 'sums') !== 'full') data = { id: x.id, title: 'Cheltuială comună', date: x.date, amount: x.amount, paidBy: x.paidBy, share: x.share, settled: x.settled };
       return { cat, id: x.id, title: titleOf(data), data };
     });
 }
@@ -72,7 +95,7 @@ export function receivedItems(s: AppState, me: string): LocalItem[] {
 /** Aplică local un element primit (sau îl șterge, dacă data = null). */
 export function applyLocal(d: AppState, cat: string, id: string, data: Record<string, any> | null, meta?: FamMeta): Record<string, any> | null {
   const arr: any[] = cat === 'shopping' ? d.shopping : cat === 'tasks' ? d.tasks : cat === 'events' ? d.events
-    : cat === 'busy' ? (d.col.fambusy ||= []) : (d.col[cat] ||= []);
+    : cat === 'busy' ? (d.col.fambusy ||= []) : cat === 'budget' ? (d.col.fambudget ||= []) : cat === 'mortgage' ? (d.col.fammortgage ||= []) : (d.col[cat] ||= []);
   const i = arr.findIndex((x) => x.id === id);
   if (!data) { if (i >= 0) arr.splice(i, 1); return null; }
   const base = cat === 'tasks' ? { subtasks: [], recurrence: 'none', priority: 2, order: arr.length, done: false, cat: 'family' }
@@ -130,7 +153,7 @@ const HKEY = 'pos-fam-h';
 const loadH = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(HKEY) || '{}'); } catch { return {}; } };
 const saveH = (h: Record<string, string>) => localStorage.setItem(HKEY, JSON.stringify(h));
 
-interface RemoteDoc { cat: string; id: string; data: Record<string, any>; owner: string; ownerName: string; vis: FamVis; edit: boolean; expires?: string; updatedBy: string; deleted?: boolean }
+interface RemoteDoc { derived?: boolean; cat: string; id: string; data: Record<string, any>; owner: string; ownerName: string; vis: FamVis; edit: boolean; expires?: string; updatedBy: string; deleted?: boolean }
 
 export interface FamEngine { stop: () => void; push: (s: AppState) => void; uid: string }
 
@@ -167,14 +190,14 @@ export async function startFamily(cfg: string, fid: string, myName: string, appl
         if (r.deleted || (r.owner !== me && expiredAt(r.expires))) {
           cache.delete(docId); delete h[docId];
           // retragerea propriei partajări nu șterge originalul meu; ștergerea făcută de altcineva, da
-          if (!(r.owner === me && r.updatedBy === me) && !(r.owner === me && r.cat === 'busy')) applyLocal(d, r.cat, r.id, null);
+          if (!(r.owner === me && r.updatedBy === me) && !(r.owner === me && r.derived)) applyLocal(d, r.cat, r.id, null);
           continue;
         }
         cache.set(docId, r);
         const own = r.owner === me;
         const rh = own ? hash([r.data, r.vis, r.edit, r.expires || '']) : hash(r.data);
         if (h[docId] === rh) continue;
-        if (own && r.cat === 'busy') { h[docId] = rh; continue; } // calendarul meu rămâne sursa
+        if (own && r.derived) { h[docId] = rh; continue; } // originalul meu rămâne sursa
         const st = applyLocal(d, r.cat, r.id, r.data, own ? undefined : { owner: r.owner, ownerName: r.ownerName, edit: !!r.edit, vis: r.vis, expires: r.expires });
         h[docId] = own ? hash([st, r.vis, r.edit, r.expires || '']) : hash(st);
       }
@@ -197,11 +220,11 @@ export async function startFamily(cfg: string, fid: string, myName: string, appl
         const cfgC = share[c.k];
         for (const it of myItems(s, me, c.k, cfgC)) {
           const docId = docIdOf(c.k, it.id); seen.add(docId);
-          const ed = c.k === 'busy' ? false : !!cfgC!.edit;
+          const dv = isDerived(c.k, cfgC); const ed = dv ? false : !!cfgC!.edit;
           const lh = hash([it.data, cfgC!.vis, ed, cfgC!.expires || '']);
           if (h[docId] === lh) continue;
           h[docId] = lh;
-          writes.push(fs.setDoc(fs.doc(col, docId), { cat: c.k, id: it.id, data: JSON.stringify(it.data), owner: me, ownerName: myName, vis: cfgC!.vis, edit: ed, expires: cfgC!.expires || null, updatedAt: nowMs(), updatedBy: me, deleted: false }));
+          writes.push(fs.setDoc(fs.doc(col, docId), { cat: c.k, id: it.id, data: JSON.stringify(it.data), owner: me, ownerName: myName, vis: cfgC!.vis, edit: ed, expires: cfgC!.expires || null, derived: dv, updatedAt: nowMs(), updatedBy: me, deleted: false }));
         }
       }
       for (const it of receivedItems(s, me)) {

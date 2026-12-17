@@ -6,7 +6,7 @@ import { go } from '../lib/router';
 import { today, addDays } from '../lib/date';
 import { PageHeader, Card, Btn, Field, Section, Pill, NeedsConfig, Empty, inputCls, cx, useToast } from '../components/ui';
 import type { AppState } from '../lib/types';
-import { FAM_CATS, VIS_LABEL, myItems, receivedItems, inviteLink, parsePayload, docIdOf, type FamShareCfg, type FamVis } from '../lib/family';
+import { FAM_CATS, VIS_LABEL, isDerived, myItems, receivedItems, inviteLink, parsePayload, docIdOf, type FamShareCfg, type FamVis } from '../lib/family';
 import { famStatus } from '../components/FamilySync';
 
 const lei = (n: number) => `${n.toLocaleString('ro-RO', { maximumFractionDigits: 2 })} lei`;
@@ -197,7 +197,7 @@ function FamilyView({ s, me, fam, cfg, setExt }: { s: AppState; me: string; fam:
 
       <Section title="Acces">
         <Card>
-          <div className="text-[12.5px] text-mute flex gap-2"><ShieldCheck size={16} className="shrink-0 text-green" />Notițele, greutatea, analizele, datele medicale, finanțele personale și ideile de cadouri nu se partajează niciodată. Grădina are acces separat. Poți revoca oricând; copiile exportate deja de celălalt rămân la el.</div>
+          <div className="text-[12.5px] text-mute flex gap-2"><ShieldCheck size={16} className="shrink-0 text-green" />Notițele, greutatea, analizele, datele medicale, cheltuielile și veniturile personale, soldul și ideile de cadouri nu se partajează niciodată. La financiar se poate vedea doar bugetul familiei și creditul ipotecar, dacă le alegi. Grădina are acces separat. Poți revoca oricând; copiile exportate deja de celălalt rămân la el.</div>
           <Btn size="sm" className="mt-3" icon={<LogOut size={14} />} onClick={leave}>Părăsește familia</Btn>
         </Card>
       </Section>
@@ -225,15 +225,20 @@ function ShareSettings({ s, me, setExt }: { s: AppState; me: string; setExt: (p:
               <div key={c.k} className="py-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0"><div className="text-[14.5px] font-medium">{c.label}</div><div className="text-[11.5px] text-mute">{c.desc}</div></div>
-                  {v.vis !== 'off' && <Pill color={v.edit && !c.busy ? '#30D158' : '#0A84FF'}>{c.busy || !v.edit ? 'vizualizare' : 'editare'}</Pill>}
+                  {v.vis !== 'off' && <Pill color={v.edit && !isDerived(c.k, v) ? '#30D158' : '#0A84FF'}>{isDerived(c.k, v) || !v.edit ? 'vizualizare' : 'editare'}</Pill>}
                 </div>
                 <div className="flex gap-1.5 mt-2">{(['off', 'partner', 'family'] as FamVis[]).map((x) => <button key={x} onClick={() => set(c.k, { vis: x })} className={cx('flex-1 h-9 rounded-xl text-[12.5px] font-medium', v.vis === x ? 'bg-ink text-black' : 'bg-card2 text-mute')}>{VIS_LABEL[x]}</button>)}</div>
                 {v.vis !== 'off' && (
                   <div className="mt-2 space-y-2">
                     {c.busy ? (
                       <div className="flex gap-1.5">{(['busy', 'full'] as const).map((m) => <button key={m} onClick={() => set(c.k, { mode: m })} className={cx('flex-1 h-9 rounded-xl text-[12.5px]', (v.mode || 'busy') === m ? 'bg-card2 border border-[var(--accent)]' : 'bg-card2 text-mute')}>{m === 'busy' ? 'Doar „Ocupat”' : 'Evenimentul complet'}</button>)}</div>
+                    ) : c.derived ? (
+                      <div className="text-[11.5px] text-mute flex items-center gap-1"><Eye size={12} />Celălalt doar vede — modificările se fac doar la tine</div>
                     ) : (
-                      <div className="flex gap-1.5">{[false, true].map((e) => <button key={String(e)} onClick={() => set(c.k, { edit: e })} className={cx('flex-1 h-9 rounded-xl text-[12.5px] flex items-center justify-center gap-1', !!v.edit === e ? 'bg-card2 border border-[var(--accent)]' : 'bg-card2 text-mute')}>{e ? <><Pencil size={12} />Vizualizare și editare</> : <><Eye size={12} />Doar vizualizare</>}</button>)}</div>
+                      <>
+                      {c.sums && <div className="flex gap-1.5">{(['sums', 'full'] as const).map((m) => <button key={m} onClick={() => set(c.k, { mode: m })} className={cx('flex-1 h-9 rounded-xl text-[12.5px]', (v.mode || 'sums') === m ? 'bg-card2 border border-[var(--accent)]' : 'bg-card2 text-mute')}>{m === 'sums' ? 'Doar sume (fără descriere)' : 'Cu descriere'}</button>)}</div>}
+                      {!isDerived(c.k, v) && <div className="flex gap-1.5">{[false, true].map((e) => <button key={String(e)} onClick={() => set(c.k, { edit: e })} className={cx('flex-1 h-9 rounded-xl text-[12.5px] flex items-center justify-center gap-1', !!v.edit === e ? 'bg-card2 border border-[var(--accent)]' : 'bg-card2 text-mute')}>{e ? <><Pencil size={12} />Vizualizare și editare</> : <><Eye size={12} />Doar vizualizare</>}</button>)}</div>}
+                      </>
                     )}
                     <div className="flex items-center gap-2"><span className="text-[12px] text-mute shrink-0">Expiră</span><input type="date" className={cx(inputCls, 'h-9 text-[14px]')} value={v.expires || ''} min={today()} onChange={(e) => set(c.k, { expires: e.target.value || undefined })} />{v.expires && <button className="text-[12px] text-mute" onClick={() => set(c.k, { expires: undefined })}>fără</button>}</div>
                   </div>
@@ -312,20 +317,30 @@ function SharedLists({ s, me, setExt }: { s: AppState; me: string; setExt: (p: R
   );
 }
 
-function CommonBudget({ s, me, names }: { s: AppState; me: string; names: Record<string, string> }) {
-  void me; void names;
+function CommonBudget({ s, me }: { s: AppState; me: string; names: Record<string, string> }) {
   const m = today().slice(0, 7);
-  const list = (s.col.shared || []).filter((r) => String(r.date || '').startsWith(m));
-  if (!list.length) return null;
-  const total = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  const hide = s.settings.privacy;
+  const money = (n: number) => (hide ? '•••' : lei(n));
+  const own = (s.col.shared || []).filter((r) => !r._fam && String(r.date || '').startsWith(m));
+  const total = own.reduce((a, r) => a + (Number(r.amount) || 0), 0);
   const by: Record<string, number> = {};
-  for (const r of list) by[r.paidBy || '—'] = (by[r.paidBy || '—'] || 0) + (Number(r.amount) || 0);
+  for (const r of own) by[r.paidBy || '—'] = (by[r.paidBy || '—'] || 0) + (Number(r.amount) || 0);
+  const theirs = ((s.col.fambudget || []) as any[]).filter((x) => x._fam && x._fam.owner !== me && x.month === m);
+  const mort = s.mortgage ? { ...s.mortgage, who: 'tine' } : ((s.col.fammortgage || []) as any[]).find((x) => x._fam && x._fam.owner !== me);
+  if (!own.length && !theirs.length && !mort) return null;
   return (
-    <Section title="Bugetul familiei · luna curentă" action={<button className="text-[12px] text-[var(--accent)]" onClick={() => go('m/shared')}>Deschide</button>}>
+    <Section title="Financiar comun · luna curentă">
       <Card>
-        <div className="text-[26px] font-semibold tabular-nums">{s.settings.privacy ? '•••' : lei(total)}</div>
-        <div className="text-[12px] text-mute">{list.length} cheltuieli comune</div>
-        <div className="flex flex-wrap gap-2 mt-2">{Object.entries(by).map(([k, v]) => <Pill key={k}>{k}: {s.settings.privacy ? '•••' : lei(v)}</Pill>)}</div>
+        <div className="text-[11.5px] text-mute mb-2">Se vede doar bugetul familiei și creditul ipotecar. Cheltuielile personale rămân private.</div>
+        {own.length > 0 && <button className="w-full text-left" onClick={() => go('m/shared')}>
+          <div className="text-[12px] text-mute">Bugetul familiei (evidența ta)</div>
+          <div className="text-[24px] font-semibold tabular-nums">{money(total)}</div>
+          <div className="flex flex-wrap gap-1.5 mt-1">{Object.entries(by).map(([k, v]) => <Pill key={k}>{k}: {money(v)}</Pill>)}</div>
+        </button>}
+        {theirs.map((b) => <div key={b.id} className="mt-3"><div className="text-[12px] text-mute">Bugetul familiei · de la {b._fam.ownerName}</div><div className="text-[24px] font-semibold tabular-nums">{money(b.total)}</div><div className="flex flex-wrap gap-1.5 mt-1">{Object.entries(b.paid || {}).map(([k, v]) => <Pill key={k}>{k}: {money(Number(v))}</Pill>)}</div></div>)}
+        {mort && <div className="mt-3 pt-3 border-t border-line"><div className="text-[12px] text-mute">Credit ipotecar{mort.bank ? ` · ${mort.bank}` : ''}{mort._fam ? ` · de la ${mort._fam.ownerName}` : ''}</div>
+          <div className="grid grid-cols-2 gap-2 mt-1 text-[13px]"><div>Rata: <b className="tabular-nums">{money(Number(mort.payment) || 0)}</b></div><div>Rămas: <b className="tabular-nums">{money(Number(mort.remaining) || 0)}</b></div>{mort.paymentDay ? <div>Scadență: ziua {mort.paymentDay}</div> : null}{mort.rate ? <div>Dobândă: {mort.rate}%</div> : null}</div>
+        </div>}
       </Card>
     </Section>
   );
