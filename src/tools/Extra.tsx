@@ -135,7 +135,7 @@ export function Connections() {
     { name: 'Google Calendar', what: 'Evenimente', on: !!st.gcalConnected, cfg: 'settings', note: 'Necesită configurare' },
     { name: 'Apple Health / Apple Watch', what: 'Pași, somn, puls', on: false, cfg: 'native/watch', note: 'Necesită aplicația nativă' },
     { name: 'Gmail / Outlook', what: 'E-mailuri cu facturi și colete', on: false, cfg: 'x/mail', note: 'Necesită configurare' },
-    { name: 'Family Hub / E•OS (Elena)', what: 'Liste și calendar comun', on: false, cfg: 'settings', note: 'Necesită configurare (sincronizare Firebase pe ambele telefoane)' },
+    { name: 'Family Hub / E•OS (Elena)', what: 'Doar categoriile alese în „Ce partajez”', on: !!e.fam, cfg: 'fam', note: e.fam ? `Familia „${e.fam.name}”` : 'Necesită configurare (Firebase + invitație)' },
     { name: 'Bănci (Open Banking)', what: 'Tranzacții', on: false, cfg: 'x/csv', note: 'Necesită configurare — până atunci, import CSV' },
   ];
   return (

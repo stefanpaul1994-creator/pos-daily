@@ -2,7 +2,7 @@ export type ID = string;
 export type Mode = 'morning' | 'work' | 'evening' | 'night' | 'weekend';
 export type WidgetSize = 'S' | 'M' | 'L' | 'XL';
 export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
-export type Accent = 'orange' | 'green' | 'blue' | 'white' | 'violet';
+export type Accent = 'orange' | 'green' | 'blue' | 'white' | 'violet' | 'rose' | 'sage';
 
 export type WidgetType =
   | 'summary' | 'weather' | 'traffic' | 'agenda' | 'tasks' | 'finance' | 'garage' | 'family'

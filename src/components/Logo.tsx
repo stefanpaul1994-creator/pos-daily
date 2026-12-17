@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useStore } from '../lib/store';
 
 export function Logo({ size = 28, sub = false }: { size?: number; sub?: boolean }) {
+  const b = useStore()?.s?.settings.ext?.brand === 'E' ? 'E' : 'P';
   return (
     <div className="flex flex-col leading-none">
-      <div className="font-extrabold tracking-[-0.04em]" style={{ fontSize: size }}>P<span className="text-[var(--accent)]">•</span>OS <span className="font-medium text-mute" style={{ fontSize: size * 0.62 }}>Daily</span></div>
+      <div className="font-extrabold tracking-[-0.04em]" style={{ fontSize: size }}>{b}<span className="text-[var(--accent)]">•</span>OS <span className="font-medium text-mute" style={{ fontSize: size * 0.62 }}>Daily</span></div>
       {sub && <div className="text-[11px] uppercase tracking-[0.3em] text-mute mt-2">Personal Operating System</div>}
     </div>
   );

@@ -10,7 +10,7 @@ interface Msg { role: 'user' | 'ai'; text: string; route?: string; local?: boole
 
 export default function Assistant() {
   const { s } = useStore();
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'ai', text: `Salut, ${s.settings.userName}. Sunt P•AI. Răspund local, pe baza datelor din aplicație — nimic nu părăsește dispozitivul.`, local: true }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'ai', text: `Salut, ${s.settings.userName}. Sunt ${s.settings.ext?.brand === 'E' ? 'E•AI' : 'P•AI'}. Răspund local, pe baza datelor din aplicație — nimic nu părăsește dispozitivul.`, local: true }]);
   const [q, setQ] = useState(''); const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs]);

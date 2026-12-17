@@ -7,7 +7,7 @@ import { money } from '../lib/format';
 import { back, go } from '../lib/router';
 import type { Accent } from '../lib/types';
 
-export const ACCENTS: Record<Accent, string> = { orange: '#FF6B00', green: '#30D158', blue: '#0A84FF', white: '#F5F5F7', violet: '#BF5AF2' };
+export const ACCENTS: Record<Accent, string> = { orange: '#FF6B00', green: '#30D158', blue: '#0A84FF', white: '#F5F5F7', violet: '#BF5AF2', rose: '#D9A38F', sage: '#9CAF88' };
 export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ');
 
 /* ---------- Card ---------- */

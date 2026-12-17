@@ -38,7 +38,9 @@ const pages: Record<string, React.LazyExoticComponent<React.ComponentType<any>>>
   m: lazy(() => import('./pages/Collection')),
   x: lazy(() => import('./pages/Tools')),
   h: lazy(() => import('./pages/HealthTools')),
+  fam: lazy(() => import('./pages/FamilyHub')),
 };
+import { FamilySync } from './components/FamilySync';
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 
 export default function App() {
@@ -104,7 +106,8 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={s.settings.reduceMotion ? 'always' : 'user'}>
       <Splash />
-      {!s.settings.onboarded ? (
+      <FamilySync />
+      {!s.settings.onboarded && !(root === 'fam' && rest[0] === 'join') ? (
         <Suspense fallback={null}><Onboarding /></Suspense>
       ) : (
         <div className="relative z-[1] min-h-full">
@@ -128,6 +131,7 @@ export default function App() {
 }
 
 function BottomNav({ root }: { root: string }) {
+  const { s } = useStore();
   const [plus, setPlus] = useState(false);
   const q = useQuick();
   const items = [
@@ -164,7 +168,7 @@ function BottomNav({ root }: { root: string }) {
             </motion.button>
           ))}
           <motion.button whileTap={{ scale: 0.94 }} onClick={() => { setPlus(false); go('memories'); }} className="h-20 rounded-2xl bg-card2 border border-line flex flex-col items-center justify-center gap-1.5"><span className="size-2.5 rounded-full bg-violet" /><span className="text-[13px] font-medium">Amintire</span></motion.button>
-          <motion.button whileTap={{ scale: 0.94 }} onClick={() => { setPlus(false); go('assistant'); }} className="h-20 rounded-2xl bg-card2 border border-line flex flex-col items-center justify-center gap-1.5"><span className="size-2.5 rounded-full bg-orange" /><span className="text-[13px] font-medium">Întreabă P•AI</span></motion.button>
+          <motion.button whileTap={{ scale: 0.94 }} onClick={() => { setPlus(false); go('assistant'); }} className="h-20 rounded-2xl bg-card2 border border-line flex flex-col items-center justify-center gap-1.5"><span className="size-2.5 rounded-full bg-orange" /><span className="text-[13px] font-medium">Întreabă {s.settings.ext?.brand === 'E' ? 'E•AI' : 'P•AI'}</span></motion.button>
         </div>
       </Sheet>
     </>

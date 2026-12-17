@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, Eye, EyeOff, ArrowUp, Check, Pencil, Search, ChevronDown } from 'lucide-react';
-import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Timer, StickyNote, Bot, Settings, Navigation, AudioLines, Lock, Images, FolderKanban, Watch, Smartphone, Blocks } from 'lucide-react';
+import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Timer, StickyNote, Bot, Settings, Navigation, AudioLines, Lock, Images, FolderKanban, Watch, Smartphone, Blocks, HeartHandshake } from 'lucide-react';
 import { COLS, COL_GROUPS } from '../modules/defs';
 import { TOOLS } from './Tools';
 import { HTOOLS } from './HealthTools';
@@ -18,6 +18,7 @@ export const MODULES = [
   { k: 'traffic', label: 'Trafic & deplasări', icon: Navigation, color: '#64D2FF' },
   { k: 'garage', label: 'My Garage', icon: Car, color: '#8E8E93' },
   { k: 'family', label: 'Family', icon: Users, color: '#30D158' },
+  { k: 'fam', label: 'Family Hub (E•OS)', icon: HeartHandshake, color: '#D9A38F' },
   { k: 'memories', label: 'P•OS Memories', icon: Images, color: '#FF375F' },
   { k: 'home', label: 'Home Manager', icon: Home, color: '#FFD60A' },
   { k: 'business', label: 'Grădina cu Trandafiri', icon: Flower2, color: '#FF6B00' },
@@ -44,6 +45,7 @@ function modSub(s: ReturnType<typeof useStore>['s'], k: string): string {
     case 'traffic': return `${s.places.length} locuri salvate`;
     case 'garage': return s.cars[0] ? [s.cars[0].name || s.cars[0].make, s.cars[0].km ? `${s.cars[0].km.toLocaleString('ro-RO')} km` : ''].filter(Boolean).join(' · ') : 'Adaugă o mașină';
     case 'family': return s.family.map((m) => m.name).join(', ');
+    case 'fam': return s.settings.ext?.fam ? `Spațiu comun · ${s.settings.ext.fam.name}` : 'Invită-o pe Elena · liste și calendar comun';
     case 'home': { const u = s.bills.filter((b) => !b.paid).length; return u ? `${u} facturi neplătite` : 'Utilități la zi'; }
     case 'business': { const n = [...s.biz, ...(s.bizRemote || [])].filter((b) => b.date >= t && b.status !== 'anulat').length; return n ? `${n} evenimente viitoare` : 'Inventar și evenimente'; }
     case 'goals': return s.goals.length ? `${s.goals.length} obiective` : 'Progres anual';

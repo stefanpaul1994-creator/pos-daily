@@ -132,6 +132,18 @@ Apoi completezi Endpoint AI: `https://serverul-tau:8788/?token=un-secret` și bi
 
 Se sincronizează un singur document, `posdaily/{uid}`, cu regula last-write-wins după data modificării. Data ultimei sincronizări apare în Setări. Fotografiile și seiful **rămân doar local**.
 
+## Family Hub (P•OS ↔ E•OS)
+
+Spațiu comun între telefoanele lui Paul și al Elenei, în același proiect Firebase (Mai mult → Family Hub).
+
+1. Pe ambele dispozitive: Firebase configurat (Setări → Sincronizare Firebase).
+2. **O singură dată**, în consola Firebase → Firestore → Rules: adaugă blocul `match /families/{fid} { … }` din `firestore.rules` lângă regulile existente (nu publica fișierul întreg peste regulile Grădinii).
+3. Paul: Family Hub → Creează familia → Trimite invitația (link sau QR, valabilă 7 zile).
+4. Elena deschide linkul, se conectează cu propriul cont Google, verifică numele și contul, apoi Acceptă.
+5. Fiecare alege în „Ce partajez”: Doar eu / Partenerul / Familia, Doar vizualizare sau Vizualizare și editare, dată de expirare opțională, cu previzualizare înainte de salvare.
+
+Ce rămâne mereu privat: documentul personal `posdaily/{uid}` (notițe, sănătate, finanțe personale etc.) e citibil doar de proprietar. Elementele partajate stau în `families/{fid}/items` și se sincronizează în ambele sensuri; cele „Doar vizualizare” sunt refăcute automat dacă sunt modificate. Expirarea e aplicată de aplicații (elementul dispare la celălalt și e retras de proprietar); revocarea nu șterge copiile exportate deja.
+
 ## Structura codului
 
 ```
