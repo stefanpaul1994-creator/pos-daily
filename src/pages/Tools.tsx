@@ -38,8 +38,8 @@ export const TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.k, t]));
 
 export function ToolTile({ t }: { t: ToolDef }) {
   return (
-    <motion.button whileTap={{ scale: 0.98 }} onClick={() => go(`${t.base || 'x'}/${t.k}`)} className="card rounded-[20px] p-3 flex items-center gap-3 text-left">
-      <div className="size-11 shrink-0 rounded-[14px] grid place-items-center" style={{ background: t.color + '1F', color: t.color }}><t.icon size={20} /></div>
+    <motion.button whileTap={{ scale: 0.98 }} onClick={() => go(`${t.base || 'x'}/${t.k}`)} whileHover={{ y: -2 }} className="group card card-spot relative overflow-hidden rounded-[20px] p-3 flex items-center gap-3 text-left">
+      <div className="size-11 shrink-0 rounded-[14px] grid place-items-center transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 group-active:scale-90" style={{ background: t.color + '1F', color: t.color }}><t.icon size={20} /></div>
       <div className="min-w-0"><div className="text-[14.5px] font-semibold truncate">{t.title}</div><div className="text-[12px] text-mute line-clamp-2 leading-snug">{t.sub}</div></div>
     </motion.button>
   );
@@ -50,7 +50,7 @@ export default function Tools({ sub = [] }: { sub?: string[] }) {
   if (!t) return (
     <div>
       <PageHeader title="Asistent & instrumente" subtitle="Organizarea zilnică" backTo="more" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">{TOOLS.map((x) => <ToolTile key={x.k} t={x} />)}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 stagger">{TOOLS.map((x) => <ToolTile key={x.k} t={x} />)}</div>
     </div>
   );
   const fb = <div className="space-y-3 pt-4"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>;

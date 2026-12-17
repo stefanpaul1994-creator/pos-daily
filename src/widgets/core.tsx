@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { celebrate } from '../lib/fx';
 import { motion } from 'framer-motion';
 import { Sparkles, CloudSun, Car, CalendarDays, ListChecks, Zap, StickyNote, Bot, Moon, Navigation, Droplets, Wind, Check, Plus, Wallet, ListPlus, Fuel, Home, Briefcase, Flower2, Flame, BellRing, ArrowRight, Send , ScanLine } from 'lucide-react';
 import { useStore, useNow } from '../lib/store';
@@ -171,7 +172,7 @@ export function TasksW({ size, accent }: WP) {
         <div className="mt-3 space-y-1">
           {open.map((x) => (
             <div key={x.id} className="flex items-center gap-2.5 py-1">
-              <motion.button whileTap={{ scale: 0.8 }} onClick={(e) => { e.stopPropagation(); update((d) => A.toggleTask(d, x.id)); }} className="size-[22px] rounded-full border-2 grid place-items-center shrink-0" style={{ borderColor: TASK_COLORS[x.cat] }} aria-label="Finalizează">
+              <motion.button whileTap={{ scale: 0.8 }} onClick={(e) => { e.stopPropagation(); if (!x.done) celebrate(); update((d) => A.toggleTask(d, x.id)); }} className="size-[22px] rounded-full border-2 grid place-items-center shrink-0" style={{ borderColor: TASK_COLORS[x.cat] }} aria-label="Finalizează">
                 {x.done && <Check size={12} />}
               </motion.button>
               <div className="flex-1 min-w-0 text-[14px] truncate">{x.title}</div>

@@ -1,7 +1,7 @@
 import { allBiz } from '../lib/insights';
 import { AgendaTop } from '../components/Overviews';
 import { useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Plus, Upload, Repeat, Bell, MapPin, CalendarDays } from 'lucide-react';
 import { useStore, useNow } from '../lib/store';
 import { addDays, addMonths, expandEvents, fmtDate, fmtDuration, hm, iso, LUNI, parse, today, toMin, ZILE, ZILE_SCURT, relDay } from '../lib/date';
@@ -90,7 +90,8 @@ export default function CalendarPage() {
                 {days.map((d) => {
                   const inM = d.slice(0, 7) === month.slice(0, 7); const ev = byDay[d] || []; const bz = bizOcc.filter((b) => b.date === d);
                   return (
-                    <motion.button whileTap={{ scale: 0.92 }} key={d} onClick={() => setSel(d)} className={cx('aspect-square rounded-2xl flex flex-col items-center justify-center gap-1 text-[14px] num relative', sel === d ? 'bg-ink text-black font-semibold' : d === today() ? 'text-[var(--accent)] font-semibold bg-[var(--accent)]/10' : inM ? 'text-ink hover:bg-white/5' : 'text-mute/40')}>
+                    <motion.button whileTap={{ scale: 0.92 }} key={d} onClick={() => setSel(d)} className={cx('aspect-square rounded-2xl flex flex-col items-center justify-center gap-1 text-[14px] num relative isolate', sel === d ? 'text-black font-semibold' : d === today() ? 'text-[var(--accent)] font-semibold bg-[var(--accent)]/10' : inM ? 'text-ink hover:bg-white/5' : 'text-mute/40')}>
+                      {sel === d && <motion.span layoutId="cal-sel" className="absolute inset-0 -z-10 rounded-2xl bg-ink" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
                       {parse(d).getDate()}
                       <div className="flex gap-0.5 h-1.5">{[...ev.slice(0, 3).map((e) => EVENT_COLORS[e.cat]), ...bz.slice(0, 1).map(() => '#FF6B00')].map((c, i) => <span key={i} className="size-1.5 rounded-full" style={{ background: c }} />)}</div>
                     </motion.button>
@@ -116,11 +117,13 @@ export default function CalendarPage() {
 
         <div>
           <Section title={`${ZILE[parse(sel).getDay()]}, ${fmtDate(sel, { year: true })}`} action={<Btn size="sm" icon={<Plus size={14} />} onClick={() => q('event', { date: sel })}>Adaugă</Btn>}>
-            <div className="space-y-2">
+            <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={sel} initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }} className="space-y-2 stagger">
               {dayEvents.map((e) => <EvRow key={e.id} e={e} onClick={() => setEditing(e)} />)}
               {dayBiz.map((b) => <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-card2/60 border border-line p-3"><div className="w-1 self-stretch rounded-full bg-orange" /><div className="flex-1"><div className="font-medium">{b.title}</div><div className="text-[12px] text-mute">Grădina cu Trandafiri{b.guests ? ` · ${b.guests} invitați` : ''}</div></div><Pill color="#FF6B00">{b.status}</Pill></div>)}
               {!dayEvents.length && !dayBiz.length && <Empty icon={<CalendarDays size={20} />} title="Zi liberă" text="Nicio activitate în această zi." />}
-            </div>
+            </motion.div>
+            </AnimatePresence>
           </Section>
           <Section title="Integrări">
             <Card className="!p-4">

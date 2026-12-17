@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { celebrate } from '../lib/fx';
 import { GoalsTop } from '../components/Overviews';
 import { motion } from 'framer-motion';
 import { Plus, Target, Check, Trash2, Minus } from 'lucide-react';
@@ -57,7 +58,7 @@ export default function Goals() {
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-3 space-y-1">
                     {g.milestones.map((m) => (
                       <div key={m.id} className="flex items-center gap-2 py-1">
-                        <button onClick={() => patch(g.id, (x) => { const y = x.milestones.find((z) => z.id === m.id)!; y.done = !y.done; })} className={cx('size-5 rounded-md border grid place-items-center', m.done ? 'bg-green border-green text-black' : 'border-white/30')}>{m.done && <Check size={12} />}</button>
+                        <button onClick={() => { if (!m.done) celebrate(); patch(g.id, (x) => { const y = x.milestones.find((z) => z.id === m.id)!; y.done = !y.done; }); }} className={cx('size-5 rounded-md border grid place-items-center', m.done ? 'bg-green border-green text-black' : 'border-white/30')}>{m.done && <Check size={12} />}</button>
                         <span className={cx('flex-1 text-[14px]', m.done && 'line-through text-mute')}>{m.title}</span>
                         <button onClick={() => patch(g.id, (x) => { x.milestones = x.milestones.filter((z) => z.id !== m.id); })} className="text-mute"><Trash2 size={14} /></button>
                       </div>

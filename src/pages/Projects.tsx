@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { celebrate } from '../lib/fx';
 import { ProjectsTop } from '../components/Overviews';
 import { motion } from 'framer-motion';
 import { Plus, ExternalLink, Check, Trash2, FolderKanban, ListChecks } from 'lucide-react';
@@ -49,7 +50,7 @@ export default function Projects() {
               <div className="mt-3 space-y-1">
                 {p.milestones.map((m) => (
                   <div key={m.id} className="flex items-center gap-2 py-0.5">
-                    <motion.button whileTap={{ scale: 0.8 }} onClick={() => patch(p.id, (x) => { const y = x.milestones.find((z) => z.id === m.id)!; y.done = !y.done; })} className={cx('size-5 rounded-md border grid place-items-center', m.done ? 'border-transparent text-black' : 'border-white/30')} style={m.done ? { background: p.color || 'var(--accent)' } : {}}>{m.done && <Check size={12} />}</motion.button>
+                    <motion.button whileTap={{ scale: 0.8 }} onClick={() => { if (!m.done) celebrate(); patch(p.id, (x) => { const y = x.milestones.find((z) => z.id === m.id)!; y.done = !y.done; }); }} className={cx('size-5 rounded-md border grid place-items-center', m.done ? 'border-transparent text-black' : 'border-white/30')} style={m.done ? { background: p.color || 'var(--accent)' } : {}}>{m.done && <Check size={12} />}</motion.button>
                     <span className={cx('flex-1 text-[14px]', m.done && 'line-through text-mute')}>{m.title}</span>
                     <button onClick={() => patch(p.id, (x) => { x.milestones = x.milestones.filter((z) => z.id !== m.id); })} className="text-mute"><Trash2 size={13} /></button>
                   </div>

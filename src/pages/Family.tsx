@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { celebrate } from '../lib/fx';
 import { FamilyTop } from '../components/Overviews';
 import { motion } from 'framer-motion';
 import { Plus, Shuffle, Heart, Plane, ShoppingCart, Check, Trash2, Cake, Baby, ImagePlus, Users } from 'lucide-react';
@@ -113,7 +114,7 @@ export default function Family() {
         <div className="grid md:grid-cols-2 gap-1.5">
           {[...shop].sort((a, b) => Number(a.done) - Number(b.done)).map((x) => (
             <motion.div layout key={x.id} className="flex items-center gap-3 rounded-2xl bg-card2/60 border border-line px-3.5 py-2.5">
-              <motion.button whileTap={{ scale: 0.8 }} onClick={() => update((d) => { const y = d.shopping.find((z) => z.id === x.id)!; y.done = !y.done; })} className={cx('size-6 rounded-full border-2 grid place-items-center', x.done ? 'bg-green border-green text-black' : 'border-white/25')}>{x.done && <Check size={13} />}</motion.button>
+              <motion.button whileTap={{ scale: 0.8 }} onClick={() => { if (!x.done) celebrate(); update((d) => { const y = d.shopping.find((z) => z.id === x.id)!; y.done = !y.done; }); }} className={cx('size-6 rounded-full border-2 grid place-items-center', x.done ? 'bg-green border-green text-black' : 'border-white/25')}>{x.done && <Check size={13} />}</motion.button>
               <div className={cx('flex-1', x.done && 'line-through text-mute')}>{x.title}{x.qty && <span className="text-mute text-[13px]"> · {x.qty}</span>}{x.store && <span className="text-mute text-[12px]"> · {x.store}</span>}</div>
               <button onClick={() => update((d) => { d.shopping = d.shopping.filter((z) => z.id !== x.id); })} className="text-mute"><Trash2 size={15} /></button>
             </motion.div>

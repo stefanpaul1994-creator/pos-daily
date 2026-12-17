@@ -87,7 +87,7 @@ export function Daily() {
       )}
 
       {/* Grila */}
-      <motion.div layout className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 auto-rows-[minmax(150px,auto)] grid-flow-row-dense">
+      <motion.div layout className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 auto-rows-[minmax(150px,auto)] grid-flow-row-dense stagger">
         <AnimatePresence>
           {layout.filter((w) => edit || !w.hidden).map((w, idx) => {
             const def = WIDGETS[w.type]; if (!def) return null;

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, animate, useMotionValue, useTransform } from 'framer-motion';
 import { ChevronLeft, X, Check, AlertTriangle, Settings2, ImagePlus, Trash2 } from 'lucide-react';
 import { media, saveImage } from '../lib/db';
@@ -14,9 +14,15 @@ export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Bool
 export function Card({ children, className, onClick, accent, style }: { children: ReactNode; className?: string; onClick?: () => void; accent?: string; style?: React.CSSProperties }) {
   return (
     <motion.div
-      whileTap={onClick ? { scale: 0.985 } : undefined}
+      initial={{ opacity: 0, y: 14, scale: 0.985 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, margin: '0px 0px -24px 0px' }}
+      transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+      whileTap={onClick ? { scale: 0.975 } : undefined}
+      whileHover={onClick ? { y: -2 } : undefined}
       onClick={onClick}
-      className={cx('card relative rounded-[26px] p-4 overflow-hidden', onClick && 'cursor-pointer', className)}
+      onPointerMove={onClick ? (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`); } : undefined}
+      className={cx('card relative rounded-[26px] p-4 overflow-hidden', onClick && 'cursor-pointer card-spot', className)}
       style={{ ...(accent ? { ['--card-accent' as any]: accent } : {}), ...style }}
     >
       {children}
@@ -29,7 +35,10 @@ export function Section({ title, action, children, className }: { title?: ReactN
     <section className={cx('mb-6', className)}>
       {(title || action) && (
         <div className="flex items-center justify-between mb-2.5 px-1">
-          <h2 className="text-[13px] uppercase tracking-[0.12em] text-mute font-semibold">{title}</h2>
+          <motion.h2 initial={{ opacity: 0, x: -8 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.35 }} className="relative text-[13px] uppercase tracking-[0.12em] text-mute font-semibold pl-2.5">
+            <motion.span className="absolute left-0 top-[3px] bottom-[3px] w-[3px] rounded-full bg-[var(--accent)]" initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: 0.1, duration: 0.4 }} />
+            {title}
+          </motion.h2>
           {action}
         </div>
       )}
@@ -124,7 +133,7 @@ export function Skeleton({ className }: { className?: string }) { return <div cl
 export function Empty({ icon, title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center text-center py-8 px-4 gap-2">
-      {icon && <div className="size-12 rounded-2xl bg-card2 grid place-items-center text-mute mb-1">{icon}</div>}
+      {icon && <motion.div animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }} className="size-12 rounded-2xl bg-card2 grid place-items-center text-mute mb-1 shadow-[0_10px_30px_-12px_var(--accent)]">{icon}</motion.div>}
       <div className="font-semibold">{title}</div>
       {text && <div className="text-sm text-mute max-w-xs">{text}</div>}
       {action && <div className="mt-2">{action}</div>}
@@ -159,8 +168,8 @@ export function PageHeader({ title, subtitle, actions, backTo, bare }: { title: 
         <IconBtn label="Înapoi" onClick={() => (backTo ? go(backTo) : back())}><ChevronLeft size={20} /></IconBtn>
       )}
       <div className="flex-1 min-w-0">
-        <h1 className="text-[26px] font-bold tracking-tight leading-tight truncate">{title}</h1>
-        {subtitle && <div className="text-[13px] text-mute truncate">{subtitle}</div>}
+        <motion.h1 key={title} initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="text-[26px] font-bold tracking-tight leading-tight truncate">{title}</motion.h1>
+        {subtitle && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }} className="text-[13px] text-mute truncate">{subtitle}</motion.div>}
       </div>
       <div className="flex gap-2 shrink-0">{actions}</div>
     </div>
@@ -182,14 +191,14 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
           <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div role="dialog" aria-modal
             className={cx('relative w-full glass border border-line rounded-t-[28px] md:rounded-[28px] max-h-[92dvh] flex flex-col', wide ? 'md:max-w-2xl' : 'md:max-w-lg')}
-            initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 30, stiffness: 340 }}
+            initial={{ y: 80, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 80, opacity: 0, scale: 0.98 }} transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.4 }} dragListener={false}>
             <div className="flex items-center gap-3 px-5 pt-4 pb-2">
               <div className="absolute left-1/2 -translate-x-1/2 top-2 h-1 w-10 rounded-full bg-white/15 md:hidden" />
               <div className="flex-1 text-[19px] font-semibold mt-1">{title}</div>
               <IconBtn label="Închide" onClick={onClose} className="size-9"><X size={18} /></IconBtn>
             </div>
-            <div className="overflow-y-auto px-5 pb-4 flex-1 overscroll-contain">{children}</div>
+            <div className="overflow-y-auto px-5 pb-4 flex-1 overscroll-contain stagger">{children}</div>
             {footer && <div className="px-5 pt-3 border-t border-line pb-safe flex gap-2">{footer}</div>}
             {!footer && <div className="pb-safe" />}
           </motion.div>
@@ -215,17 +224,18 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
     <button type="button" onClick={() => onChange(!checked)} className="flex w-full items-center gap-3 py-2.5 text-left">
       <div className="flex-1"><div className="text-[15px]">{label}</div>{hint && <div className="text-[12px] text-mute">{hint}</div>}</div>
       <div className={cx('relative h-[30px] w-[50px] rounded-full transition-colors shrink-0', checked ? 'bg-green' : 'bg-white/15')}>
-        <motion.div layout className="absolute top-[3px] size-6 rounded-full bg-white shadow" style={{ left: checked ? 23 : 3 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
+        <motion.div layout whileTap={{ width: 30 }} className="absolute top-[3px] h-6 w-6 rounded-full bg-white shadow" style={{ left: checked ? 23 : 3 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
       </div>
     </button>
   );
 }
 export function Segmented<T extends string | number>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
+  const pid = useId();
   return (
     <div className={cx('flex rounded-2xl bg-card2 p-1 border border-line overflow-x-auto no-scrollbar', className)}>
       {options.map((o) => (
         <button type="button" key={String(o.value)} onClick={() => onChange(o.value)} className={cx('relative flex-1 whitespace-nowrap px-3 h-9 text-[13px] font-medium rounded-xl transition-colors', value === o.value ? 'text-black' : 'text-mute')}>
-          {value === o.value && <motion.div layoutId={undefined} className="absolute inset-0 rounded-xl bg-ink" />}
+          {value === o.value && <motion.div layoutId={'seg' + pid} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-xl bg-ink" />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -348,9 +358,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="fixed left-0 right-0 z-[70] flex flex-col items-center gap-2 pointer-events-none" style={{ top: 'calc(var(--sat) + 10px)' }}>
         <AnimatePresence>
           {items.map((t) => (
-            <motion.div key={t.id} initial={{ y: -20, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0, scale: 0.9 }}
+            <motion.div key={t.id} layout initial={{ y: -30, opacity: 0, scale: 0.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0, scale: 0.9, filter: 'blur(4px)' }} transition={{ type: 'spring', stiffness: 420, damping: 26 }}
               className="glass border border-line rounded-full px-4 h-10 flex items-center gap-2 text-[14px] font-medium shadow-2xl">
-              {t.kind === 'ok' ? <Check size={16} className="text-green" /> : <AlertTriangle size={16} className="text-red" />}{t.text}
+              <motion.span initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 14, delay: 0.08 }} className="grid place-items-center">{t.kind === 'ok' ? <Check size={16} className="text-green" /> : <AlertTriangle size={16} className="text-red" />}</motion.span>{t.text}
             </motion.div>
           ))}
         </AnimatePresence>
@@ -361,7 +371,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function Row({ children, onClick, className }: { children: ReactNode; onClick?: () => void; className?: string }) {
   return (
-    <motion.div whileTap={onClick ? { scale: 0.99 } : undefined} onClick={onClick} className={cx('flex items-center gap-3 rounded-2xl bg-card2/60 border border-line px-3.5 py-3', onClick && 'cursor-pointer hover:bg-card2', className)}>
+    <motion.div initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '0px 0px -16px 0px' }} transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+      whileTap={onClick ? { scale: 0.985 } : undefined} onClick={onClick} className={cx('flex items-center gap-3 rounded-2xl bg-card2/60 border border-line px-3.5 py-3 transition-colors', onClick && 'cursor-pointer hover:bg-card2', className)}>
       {children}
     </motion.div>
   );
@@ -369,5 +380,5 @@ export function Row({ children, onClick, className }: { children: ReactNode; onC
 
 export function DaysBadge({ days }: { days: number }) {
   const color = days < 0 ? '#FF453A' : days <= 1 ? '#FF453A' : days <= 7 ? '#FF6B00' : days <= 30 ? '#FFD60A' : '#30D158';
-  return <Pill color={color} className="num">{days < 0 ? `−${-days} z` : days === 0 ? 'azi' : `${days} z`}</Pill>;
+  return <Pill color={color} className={cx('num', days <= 1 && 'pulse-ring')}>{days < 0 ? `−${-days} z` : days === 0 ? 'azi' : `${days} z`}</Pill>;
 }

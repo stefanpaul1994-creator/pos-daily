@@ -41,13 +41,32 @@ body {
   overscroll-behavior-y: none;
   font-feature-settings: 'cv11', 'ss01';
 }
-body::before {
+body::before, body::after {
   content: '';
-  position: fixed; inset: 0; pointer-events: none; z-index: 0;
-  background:
-    radial-gradient(900px 500px at 85% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%),
-    radial-gradient(700px 400px at -10% 110%, rgba(10, 132, 255, 0.05), transparent 60%);
+  position: fixed; pointer-events: none; z-index: 0; border-radius: 50%; filter: blur(60px);
 }
+/* fundal ambiental: două „aure” care plutesc lent */
+body::before {
+  width: 70vmax; height: 50vmax; right: -25vmax; top: -22vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  animation: aura-a 22s ease-in-out infinite alternate;
+}
+body::after {
+  width: 60vmax; height: 45vmax; left: -25vmax; bottom: -25vmax;
+  background: radial-gradient(closest-side, rgba(10, 132, 255, 0.10), transparent);
+  animation: aura-b 28s ease-in-out infinite alternate;
+}
+@keyframes aura-a { to { transform: translate(-12vmax, 10vmax) scale(1.15); } }
+@keyframes aura-b { to { transform: translate(14vmax, -8vmax) scale(1.1); } }
+.card-spot::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.07), transparent 60%);
+}
+.card-spot:hover::after { opacity: 1; }
+.pulse-ring { animation: pulse-ring 1.8s ease-out infinite; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+.fab-glow { animation: fab-glow 3.2s ease-in-out infinite; }
+@keyframes fab-glow { 0%,100% { box-shadow: 0 8px 24px -6px var(--accent); } 50% { box-shadow: 0 8px 34px -2px var(--accent); } }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .glass {
   background: color-mix(in srgb, var(--color-card) 78%, transparent);
@@ -91,3 +110,14 @@ input[type='date'], input[type='time'] { color-scheme: dark; min-height: 44px; }
 @keyframes road-move { from { background-position: 0 0 } to { background-position: -44px 0 } }
 .reduce-motion .road-dash { animation: none }
 @media (prefers-reduced-motion: reduce) { .road-dash { animation: none } }
+
+/* lumină care trece peste cardurile „hero” și butoanele CTA */
+.hero-sheen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.10) 50%, transparent 65%); transform: translateX(-120%); animation: sheen 5.5s ease-in-out infinite; }
+@keyframes sheen { 0%, 60% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+/* intrare în cascadă pentru grile */
+.stagger > * { animation: rise .5s cubic-bezier(.22,1,.36,1) both; }
+.stagger > *:nth-child(1){animation-delay:.02s}.stagger > *:nth-child(2){animation-delay:.06s}.stagger > *:nth-child(3){animation-delay:.10s}.stagger > *:nth-child(4){animation-delay:.14s}.stagger > *:nth-child(5){animation-delay:.18s}.stagger > *:nth-child(6){animation-delay:.22s}.stagger > *:nth-child(7){animation-delay:.26s}.stagger > *:nth-child(8){animation-delay:.30s}.stagger > *:nth-child(n+9){animation-delay:.34s}
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+/* focus animat pe câmpuri */
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); transition: box-shadow .2s, border-color .2s; }
+button { -webkit-tap-highlight-color: transparent; }

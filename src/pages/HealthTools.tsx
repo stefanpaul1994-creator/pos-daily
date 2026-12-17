@@ -24,7 +24,7 @@ export default function HealthTools({ sub = [] }: { sub?: string[] }) {
   if (!t) return (
     <div>
       <PageHeader title="Sănătate & alimentație" subtitle="Instrumente" backTo="more" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">{HTOOLS.map((x) => <ToolTile key={x.k} t={x} />)}</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 stagger">{HTOOLS.map((x) => <ToolTile key={x.k} t={x} />)}</div>
     </div>
   );
   return (

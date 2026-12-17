@@ -24,7 +24,7 @@ function Hub() {
       {COL_GROUPS.map((g) => (
         <div key={g} className="mb-6">
           <div className="text-[13px] uppercase tracking-wide text-mute mb-2 px-1">{g}</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 stagger">
             {COLS.filter((c) => c.group === g).map((c) => (
               <ColTile key={c.key} c={c} count={getRows(s, c.key).filter((r) => !c.done?.(r)).length} />
             ))}

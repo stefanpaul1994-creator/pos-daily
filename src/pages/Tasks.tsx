@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { celebrate } from '../lib/fx';
 import { TasksTop } from '../components/Overviews';
 import { AnimatePresence, motion, Reorder, useDragControls, useMotionValue, useTransform } from 'framer-motion';
 import { Plus, GripVertical, Check, Clock, Archive, ArchiveRestore, ChevronDown, Repeat, Trash2, CalendarClock, ListChecks } from 'lucide-react';
@@ -56,7 +57,7 @@ export default function Tasks() {
 
       <Reorder.Group axis="y" values={list} onReorder={reorder} className="space-y-2">
         <AnimatePresence initial={false}>
-          {list.map((t) => <TaskItem key={t.id} t={t} onEdit={() => setEditing(t)} onDone={() => { update((d) => A.toggleTask(d, t.id)); if (!t.done) toast('Finalizată'); }} onPostpone={() => { update((d) => { const x = d.tasks.find((y) => y.id === t.id)!; x.due = addDays(x.due && x.due >= today() ? x.due : today(), 1); }); toast('Amânată pe mâine'); }} />)}
+          {list.map((t) => <TaskItem key={t.id} t={t} onEdit={() => setEditing(t)} onDone={() => { update((d) => A.toggleTask(d, t.id)); if (!t.done) { toast('Finalizată'); celebrate(); } }} onPostpone={() => { update((d) => { const x = d.tasks.find((y) => y.id === t.id)!; x.due = addDays(x.due && x.due >= today() ? x.due : today(), 1); }); toast('Amânată pe mâine'); }} />)}
         </AnimatePresence>
       </Reorder.Group>
       {!list.length && <Empty icon={<ListChecks size={20} />} title={view === 'archive' ? 'Arhiva este goală' : view === 'done' ? 'Nimic finalizat încă' : 'Nicio sarcină'} action={view === 'open' ? <Btn variant="primary" onClick={() => q('task')}>Adaugă sarcină</Btn> : undefined} />}

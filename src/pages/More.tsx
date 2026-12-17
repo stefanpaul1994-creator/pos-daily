@@ -75,8 +75,8 @@ function allItems(s: ReturnType<typeof useStore>['s']): Item[] {
 function BigTile({ it, edit, fav, hidden, onFav, onHide, onUp }: { it: Item; edit?: boolean; fav?: boolean; hidden?: boolean; onFav?: () => void; onHide?: () => void; onUp?: () => void }) {
   return (
     <div className={cx('relative', hidden && 'opacity-40')}>
-      <motion.button whileTap={{ scale: 0.96 }} onClick={() => !edit && go(it.route)} className="card w-full rounded-[22px] p-4 min-h-[108px] flex flex-col items-start text-left">
-        <it.icon size={21} className="text-[#FF8A3D]" />
+      <motion.button whileTap={{ scale: 0.96 }} onClick={() => !edit && go(it.route)} whileHover={{ y: -3 }} className="group card w-full rounded-[22px] p-4 min-h-[108px] flex flex-col items-start text-left">
+        <span className="size-10 -m-1 rounded-[13px] grid place-items-center bg-[#FF8A3D]/10 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 group-active:scale-90"><it.icon size={21} className="text-[#FF8A3D]" /></span>
         <div className="text-[15px] font-semibold leading-tight mt-auto pt-4 line-clamp-2">{it.title}</div>
         <div className="text-[12.5px] text-mute leading-snug truncate w-full">{it.sub || '\u00a0'}</div>
         {!edit && (it.badge || !!it.count) && <Pill className="absolute top-3 right-3">{it.badge || it.count}</Pill>}
@@ -134,7 +134,7 @@ export default function More() {
         {edit && <div className="text-[12.5px] text-mute mb-3 px-1">★ pune modulul la Favorite (sus). Ochiul îl ascunde din listă — rămâne găsibil prin căutare. Săgeata schimbă ordinea favoritelor.</div>}
         {favItems.length > 0 ? <>
           <div className="text-[13px] uppercase tracking-wide text-mute mb-2 px-1">Favorite</div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 mb-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 mb-5 stagger">
             {favItems.map((it, i) => <BigTile key={it.id} it={it} edit={edit} fav onFav={() => toggleFav(it.id)} onUp={i > 0 ? () => up(it.id) : undefined} />)}
           </div>
         </> : !edit && <button onClick={() => setEdit(true)} className="w-full card rounded-[20px] p-3.5 mb-5 text-left text-[13.5px] flex items-center gap-2"><Star size={16} className="text-[#FF8A3D]" />Alege-ți favoritele: atinge creionul din dreapta sus.</button>}
@@ -151,8 +151,8 @@ export default function More() {
                 <span className="flex items-center gap-1.5 text-[12px] text-mute">{list.length}<ChevronDown size={16} className={cx('transition-transform', isOpen && 'rotate-180')} /></span>
               </button>
               {isOpen && (main
-                ? <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">{list.map((it) => <BigTile key={it.id} it={it} edit={edit} fav={fav.includes(it.id)} hidden={hid.includes(it.id)} onFav={() => toggleFav(it.id)} onHide={() => toggleHide(it.id)} />)}</div>
-                : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">{list.map((it) => <SmallRow key={it.id} it={it} edit={edit} fav={fav.includes(it.id)} hidden={hid.includes(it.id)} onFav={() => toggleFav(it.id)} onHide={() => toggleHide(it.id)} />)}</div>)}
+                ? <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 stagger">{list.map((it) => <BigTile key={it.id} it={it} edit={edit} fav={fav.includes(it.id)} hidden={hid.includes(it.id)} onFav={() => toggleFav(it.id)} onHide={() => toggleHide(it.id)} />)}</div>
+                : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 stagger">{list.map((it) => <SmallRow key={it.id} it={it} edit={edit} fav={fav.includes(it.id)} hidden={hid.includes(it.id)} onFav={() => toggleFav(it.id)} onHide={() => toggleHide(it.id)} />)}</div>)}
             </div>
           );
         })}
@@ -170,8 +170,8 @@ export default function More() {
 function SmallRow({ it, edit, fav, hidden, onFav, onHide }: { it: Item; edit?: boolean; fav?: boolean; hidden?: boolean; onFav?: () => void; onHide?: () => void }) {
   return (
     <div className={cx('card rounded-[20px] p-3 flex items-center gap-3', hidden && 'opacity-40')}>
-      <button onClick={() => !edit && go(it.route)} className="flex items-center gap-3 min-w-0 flex-1 text-left">
-        <div className="size-11 shrink-0 rounded-[14px] grid place-items-center" style={{ background: it.color + '1F', color: it.color }}><it.icon size={20} /></div>
+      <button onClick={() => !edit && go(it.route)} className="group flex items-center gap-3 min-w-0 flex-1 text-left active:scale-[0.98] transition-transform">
+        <div className="size-11 shrink-0 rounded-[14px] grid place-items-center transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 group-active:scale-90" style={{ background: it.color + '1F', color: it.color }}><it.icon size={20} /></div>
         <div className="min-w-0"><div className="text-[14.5px] font-semibold truncate">{it.title}</div><div className="text-[12px] text-mute line-clamp-1 leading-snug">{it.sub}</div></div>
       </button>
       {edit ? <EditBtns fav={fav} hidden={hidden} onFav={onFav} onHide={onHide} /> : !!it.count && <Pill>{it.count}</Pill>}

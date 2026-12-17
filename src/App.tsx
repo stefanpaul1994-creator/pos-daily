@@ -113,7 +113,7 @@ export default function App() {
         <div className="relative z-[1] min-h-full">
           <main className="mx-auto max-w-[1400px] px-4 md:px-8 pt-safe pb-[120px]">
             <AnimatePresence mode="wait">
-              <motion.div key={root} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+              <motion.div key={root} initial={{ opacity: 0, y: 14, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.995 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
                 {root === 'daily' || !Page ? <Daily /> : (
                   <Suspense fallback={<div className="space-y-3 pt-4"><Skeleton className="h-10 w-48" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div>}>
                     <Page sub={rest} />
@@ -148,13 +148,13 @@ function BottomNav({ root }: { root: string }) {
       <nav className="fixed inset-x-0 z-40 flex justify-center pointer-events-none" style={{ bottom: 'max(var(--sab), 12px)' }}>
         <div className="pointer-events-auto glass border border-line rounded-[28px] h-[68px] px-2 flex items-center gap-1 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8)]">
           {items.map((it) => it.k === '+' ? (
-            <motion.button key="+" whileTap={{ scale: 0.88 }} onClick={() => setPlus(true)} aria-label="Adaugă" className="size-[52px] mx-1 rounded-[20px] bg-[var(--accent)] text-black grid place-items-center shadow-[0_8px_24px_-6px_var(--accent)]">
-              <Plus size={26} strokeWidth={2.4} />
+            <motion.button key="+" whileTap={{ scale: 0.88 }} onClick={() => setPlus(true)} aria-label="Adaugă" className="size-[52px] mx-1 rounded-[20px] bg-[var(--accent)] text-black grid place-items-center fab-glow">
+              <motion.span animate={{ rotate: plus ? 45 : 0 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }} className="grid place-items-center"><Plus size={26} strokeWidth={2.4} /></motion.span>
             </motion.button>
           ) : (
             <button key={it.k} onClick={() => go(it.k)} className={cx('relative w-[64px] h-[56px] flex flex-col items-center justify-center gap-0.5 rounded-[20px] transition-colors', active === it.k ? 'text-[#FF8A3D]' : 'text-mute')}>
               {active === it.k && <motion.div layoutId="navpill" className="absolute inset-0 rounded-[20px] bg-white/[0.07]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-              <it.icon size={21} className="relative" />
+              <motion.span key={active === it.k ? 'on' : 'off'} initial={active === it.k ? { y: -4, scale: 0.8 } : false} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} className="relative grid place-items-center"><it.icon size={21} /></motion.span>
               <span className="relative text-[10.5px] font-medium">{it.label}</span>
             </button>
           ))}
