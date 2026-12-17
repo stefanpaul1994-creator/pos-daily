@@ -335,8 +335,8 @@ export function GaragePro() {
   if (!s.cars.length) return <Empty title="Nicio mașină" action={<Btn variant="primary" onClick={() => go('garage')}>Adaugă mașina</Btn>} />;
   return <div className="space-y-3">{s.cars.map((c) => {
     const logs = [...c.fuelLogs].sort((a, b) => a.km - b.km); const km = logs.length > 1 ? logs[logs.length - 1].km - logs[0].km : 0;
-    const fuel = logs.reduce((a, l) => a + l.price, 0); const exp = c.expenses.reduce((a, e) => a + e.amount, 0);
-    const y = today().slice(0, 4); const yFuel = c.fuelLogs.filter((l) => l.date.startsWith(y)).reduce((a, l) => a + l.price, 0); const yExp = c.expenses.filter((e) => e.date.startsWith(y)).reduce((a, e) => a + e.amount, 0);
+    const fuel = logs.reduce((a, l) => a + l.liters * l.price, 0); const exp = c.expenses.reduce((a, e) => a + e.amount, 0);
+    const y = today().slice(0, 4); const yFuel = c.fuelLogs.filter((l) => l.date.startsWith(y)).reduce((a, l) => a + l.liters * l.price, 0); const yExp = c.expenses.filter((e) => e.date.startsWith(y)).reduce((a, e) => a + e.amount, 0);
     const park = col(s, 'parking').filter((p) => String(p.date || p.createdAt).startsWith(y)).reduce((a, p) => a + N(p.cost), 0);
     const cons = avgConsumption(c);
     const months = Array.from({ length: 6 }, (_, i) => monthKey(addMonths(today().slice(0, 8) + '01', i - 5))).map((mk) => ({ mk, v: c.fuelLogs.filter((l) => monthKey(l.date) === mk).reduce((a, l) => a + l.liters, 0) }));

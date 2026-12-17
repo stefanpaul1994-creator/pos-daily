@@ -11,6 +11,7 @@ import { uid } from '../lib/db';
 import { go } from '../lib/router';
 import { PageHeader, Card, IconBtn, Btn, FormSheet, Section, Row, DaysBadge, Empty, Img, Pill, useToast } from '../components/ui';
 import { useQuick } from '../components/QuickAdd';
+import { ServiceRoad, KmCard, CostCard, Tyres, GarageActions } from '../components/GarageExtras';
 import type { Car, CarExpense } from '../lib/types';
 
 const carFields = [
@@ -87,6 +88,8 @@ function CarDetail({ car }: { car: Car }) {
         <Card><div className="text-[11px] text-mute">Costuri {yr}</div><div className="num text-[20px] font-semibold">{money(yearCost, P)}</div></Card>
         <Card><div className="text-[11px] text-mute">Total înregistrat</div><div className="num text-[20px] font-semibold">{money(fuelCost + expCost, P)}</div></Card>
       </div>
+      <GarageActions car={car} />
+      <ServiceRoad car={car} />
 
       <div className="grid lg:grid-cols-2 gap-x-4">
         <Section title={<span className="flex items-center gap-1.5"><ShieldCheck size={13} />Documente</span>}>
@@ -108,6 +111,9 @@ function CarDetail({ car }: { car: Car }) {
           {!car.fuelLogs.length && <div className="text-[13px] text-mute px-1">Nicio alimentare înregistrată.</div>}
         </Section>
 
+        <KmCard car={car} />
+        <CostCard car={car} />
+        <Tyres car={car} />
         <Section title="Cheltuieli & reparații" action={<Btn size="sm" icon={<Plus size={14} />} onClick={() => setSheet({ k: 'exp' })}>Adaugă</Btn>}>
           <div className="space-y-1.5">{[...car.expenses].sort((a, b) => b.date.localeCompare(a.date)).map((e) => (
             <Row key={e.id} className="!py-2.5" onClick={() => setSheet({ k: 'exp', item: e })}><div className="flex-1"><div className="text-[14px]">{e.title}</div><div className="text-[11.5px] text-mute">{fmtDate(e.date, { year: true })} · {e.kind}{e.km ? ` · ${num(e.km)} km` : ''}</div></div><span className="num">{money(e.amount, P)}</span></Row>

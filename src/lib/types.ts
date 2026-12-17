@@ -56,7 +56,11 @@ export interface CarExpense { id: ID; date: string; title: string; amount: numbe
 export interface Car {
   id: ID; name: string; make: string; model: string; plate: string; year?: number; km?: number; fuel: string;
   photoId?: ID; docs: CarDoc[]; services: CarService[]; fuelLogs: FuelLog[]; expenses: CarExpense[];
+  kmLog?: { date: string; km: number }[];
+  tyres?: TyreSets;
 }
+export interface Tyre { brand?: string; year?: number; wear?: number; km?: number }
+export interface TyreSets { mounted: 'vara' | 'iarna'; mountKm?: number; mountDate?: string; vara: Tyre[]; iarna: Tyre[]; storage?: { place?: string; since?: string } }
 
 export interface Member { id: ID; name: string; role: string; birth?: string; photoId?: ID }
 export interface Vacation { id: ID; title: string; start: string; end: string; place?: string; budget?: number }

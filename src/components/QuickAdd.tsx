@@ -106,7 +106,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
           { k: 'station', label: 'Benzinărie', type: 'text' },
           { k: 'toFinance', label: 'Adaugă și la cheltuieli', type: 'toggle' },
         ] : [{ k: 'info', label: 'Nu ai nicio mașină înregistrată. Adaug-o în My Garage.', type: 'text' }]}
-        initial={{ carId: s.cars[0]?.id, date: t, full: true, toFinance: true, ...init }}
+        initial={{ carId: s.cars[0]?.id, date: t, full: true, toFinance: true, price: [...(s.cars[0]?.fuelLogs || [])].sort((a, b) => b.date.localeCompare(a.date))[0]?.price, ...init }}
         onSave={(v: any) => { if (!s.cars.length) return; update((d) => A.addFuel(d, v.carId, { date: v.date, liters: v.liters, price: v.price, km: v.km, full: !!v.full, station: v.station }, !!v.toFinance)); }} />
     </Ctx.Provider>
   );
