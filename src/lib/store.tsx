@@ -3,6 +3,7 @@ import type { AppState, Mode } from './types';
 import { kv, uid } from './db';
 import { initialState, defaultSettings, defaultLayouts, ADDED_CATEGORIES, BET_RE } from './defaults';
 import { addMonths, iso, nowTZ, parse, today } from './date';
+import { isSandbox, sandboxExpired, lockDevice, loadSandboxState, saveSandboxState } from './sandbox';
 
 type Updater = (draft: AppState) => void;
 interface Ctx {
@@ -10,6 +11,8 @@ interface Ctx {
   update: (fn: Updater, opts?: { silent?: boolean }) => void;
   replace: (next: AppState) => void;
   demo: boolean;
+  /** Demo de prezentare (link #demo): doar în memorie, fără salvare/sincronizare. */
+  sandbox: boolean;
   setDemo: (on: boolean) => Promise<void>;
   saving: 'idle' | 'saving' | 'saved' | 'error';
   ready: boolean;
@@ -73,10 +76,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef(s);
   const demoRef = useRef(false);
+  const sandboxRef = useRef(isSandbox());
 
   useEffect(() => {
     (async () => {
       try {
+        if (sandboxRef.current) {
+          if (sandboxExpired()) return;
+          // Dacă dispozitivul nu are date reale, îl blocăm în demo (și adresa normală).
+          const real = await kv.get<AppState>(KEY).catch(() => undefined);
+          if (!real?.settings?.onboarded) lockDevice();
+          let st = loadSandboxState<AppState>();
+          if (!st) {
+            const { demoState } = await import('./demo');
+            st = demoState({ ...defaultSettings(), userName: 'Invitat', onboarded: true });
+          }
+          st = normalize(st); setDemoState(true);
+          latest.current = st; setS(st);
+          return;
+        }
         const isDemo = (await kv.get<boolean>('demo')) || false;
         demoRef.current = isDemo; setDemoState(isDemo);
         const raw = await kv.get<AppState>(isDemo ? DEMO_KEY : KEY);
@@ -95,6 +113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.clearTimeout(timer.current);
     setSaving('saving');
     timer.current = window.setTimeout(async () => {
+      if (sandboxRef.current) { saveSandboxState(next); setSaving('idle'); return; }
       try {
         await kv.set(demoRef.current ? DEMO_KEY : KEY, next);
         setSaving('saved');
@@ -121,6 +140,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const setDemo = useCallback(async (on: boolean) => {
+    if (sandboxRef.current) return;
     // salvăm imediat starea curentă înainte de comutare
     window.clearTimeout(timer.current);
     await kv.set(demoRef.current ? DEMO_KEY : KEY, latest.current);
@@ -138,7 +158,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     latest.current = next; setS(next);
   }, []);
 
-  return <StoreCtx.Provider value={{ s, update, replace, demo, setDemo, saving, ready }}>{children}</StoreCtx.Provider>;
+  return <StoreCtx.Provider value={{ s, update, replace, demo, sandbox: sandboxRef.current, setDemo, saving, ready }}>{children}</StoreCtx.Provider>;
 }
 
 export const useStore = () => useContext(StoreCtx);

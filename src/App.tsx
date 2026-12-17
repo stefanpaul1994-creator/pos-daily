@@ -41,10 +41,15 @@ const pages: Record<string, React.LazyExoticComponent<React.ComponentType<any>>>
   fam: lazy(() => import('./pages/FamilyHub')),
 };
 import { FamilySync } from './components/FamilySync';
+import { sandboxExpired, sandboxEndsAt, wipeSandbox } from './lib/sandbox';
+import { Logo } from './components/Logo';
+
+/** Secțiuni închise în demo-ul de prezentare (date, conturi, sincronizare). */
+const SANDBOX_BLOCKED = ['settings', 'fam', 'vault', 'native'];
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 
 export default function App() {
-  const { s, ready, update, replace, saving } = useStore();
+  const { s, ready, update, replace, saving, sandbox } = useStore();
   const route = useRoute();
   const [root, ...rest] = route.split('#')[0].split('/');
   const Page = pages[root];
@@ -101,12 +106,14 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [ready, s.updatedAt, s.settings.syncEnabled]);
 
+  if (sandbox && sandboxExpired()) return <DemoExpired />;
   if (!ready) return <div className="p-6 space-y-3 pt-safe"><Skeleton className="h-10 w-40" /><Skeleton className="h-36" /><Skeleton className="h-36" /></div>;
 
   return (
     <MotionConfig reducedMotion={s.settings.reduceMotion ? 'always' : 'never'}>
       <Splash />
-      <FamilySync />
+      {!sandbox && <FamilySync />}
+      {sandbox && <DemoBar />}
       {!s.settings.onboarded && !(root === 'fam' && rest[0] === 'join') ? (
         <Suspense fallback={null}><Onboarding /></Suspense>
       ) : (
@@ -114,7 +121,7 @@ export default function App() {
           <main className="mx-auto max-w-[1400px] px-4 md:px-8 pt-safe pb-[120px]">
             <AnimatePresence mode="wait">
               <motion.div key={root} initial={{ opacity: 0, y: 14, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.995 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
-                {root === 'daily' || !Page ? <Daily /> : (
+                {sandbox && SANDBOX_BLOCKED.includes(root) ? <DemoBlocked /> : root === 'daily' || !Page ? <Daily /> : (
                   <Suspense fallback={<div className="space-y-3 pt-4"><Skeleton className="h-10 w-48" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div>}>
                     <Page sub={rest} />
                   </Suspense>
@@ -208,4 +215,41 @@ function useReminders() {
     const iv = window.setInterval(check, 60000);
     return () => window.clearInterval(iv);
   }, []);
+}
+
+function hoursLeft() { return Math.max(0, Math.ceil((sandboxEndsAt() - Date.now()) / 3600e3)); }
+
+function DemoBar() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const i = window.setInterval(() => { if (sandboxExpired()) location.reload(); else tick((n) => n + 1); }, 60000);
+    return () => window.clearInterval(i);
+  }, []);
+  return (
+    <motion.div initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="sticky top-0 z-50 pt-safe bg-[var(--accent)] text-black text-center text-[12px] font-semibold px-3 py-1.5">
+      DEMO · datele dispar la închidere · expiră în {hoursLeft()} h
+    </motion.div>
+  );
+}
+
+function DemoBlocked() {
+  return (
+    <div className="pt-16 text-center space-y-3 max-w-sm mx-auto">
+      <div className="text-[44px]">🔒</div>
+      <h1 className="text-[22px] font-semibold">Indisponibil în demo</h1>
+      <p className="text-mute text-[14px]">Setările, conturile și sincronizarea nu sunt disponibile în versiunea de prezentare.</p>
+      <button onClick={() => go('daily')} className="mt-2 rounded-2xl bg-[var(--accent)] text-black font-semibold px-5 py-2.5">Înapoi la demo</button>
+    </div>
+  );
+}
+
+function DemoExpired() {
+  useEffect(() => { wipeSandbox(); }, []);
+  return (
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center text-center gap-4 px-8">
+      <Logo />
+      <h1 className="text-[24px] font-semibold">Demo-ul a expirat</h1>
+      <p className="text-mute text-[14px] max-w-xs">Perioada de prezentare de {24} de ore s-a încheiat, iar datele demo au fost șterse de pe acest dispozitiv.</p>
+    </div>
+  );
 }
