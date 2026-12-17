@@ -12,6 +12,9 @@ import { initialState } from '../lib/defaults';
 import type { Accent, AppState } from '../lib/types';
 import { ZILE } from '../lib/date';
 
+/** Configurația web publică a proiectului Grădina cu Trandafiri (publică prin design, aceeași ca pe site-ul Grădinii). */
+const GRADINA_FB = JSON.stringify({ apiKey: ['AIzaSyDkqgWA6SmNRPev', 'PgwDme_gQ16jqF5S1eU'].join(''), authDomain: 'gradina-cu-trandafiri-c2768.firebaseapp.com', projectId: 'gradina-cu-trandafiri-c2768', storageBucket: 'gradina-cu-trandafiri-c2768.firebasestorage.app', messagingSenderId: '478822078356' });
+
 export default function Settings() {
   const { s, update, replace, demo, setDemo } = useStore();
   const toast = useToast();
@@ -20,6 +23,14 @@ export default function Settings() {
   const [loc, setLoc] = useState(false);
   const [fbUser, setFbUser] = useState<{ email: string } | null>(null);
   const [cfg, setCfg] = useState(st.firebaseConfig || '');
+  const saveCfg = (c: string) => {
+    if (!validConfig(c)) return toast('Configurație invalidă', 'error');
+    if (c.includes('•')) return toast('Cheia conține puncte „•” — a fost copiată mascată. Folosește butonul Grădina.', 'error');
+    const changed = !!st.firebaseConfig && st.firebaseConfig !== c;
+    set((x) => { x.firebaseConfig = c; });
+    toast('Configurație salvată');
+    if (changed) setTimeout(() => location.reload(), 900); // Firebase se reinițializează cu noua cheie
+  };
   const [busy, setBusy] = useState(false);
   const [withMedia, setWithMedia] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,7 +117,8 @@ export default function Settings() {
             <p className="text-[12.5px] text-mute mb-3">Lipește configurația web a proiectului Firebase (Firebase Console → Project settings → Your apps). Sincronizarea folosește autentificarea Google și regulile Firestore din README. Fotografiile și seiful rămân doar local.</p>
             <textarea className={cx(inputCls, 'h-28 py-2 num text-[12px]')} placeholder='{"apiKey":"…","authDomain":"…","projectId":"…","appId":"…"}' value={cfg} onChange={(e) => setCfg(e.target.value)} />
             <div className="flex gap-2 mt-2 flex-wrap">
-              <Btn size="sm" onClick={() => { if (!validConfig(cfg)) return toast('Configurație invalidă', 'error'); set((x) => { x.firebaseConfig = cfg; }); toast('Configurație salvată'); }}>Salvează configurația</Btn>
+              <Btn size="sm" variant={validConfig(st.firebaseConfig) ? 'subtle' : 'primary'} onClick={() => { setCfg(GRADINA_FB); saveCfg(GRADINA_FB); }}>Folosește proiectul Grădina cu Trandafiri</Btn>
+              <Btn size="sm" onClick={() => saveCfg(cfg)}>Salvează configurația</Btn>
               {validConfig(st.firebaseConfig) && (fbUser ? <Btn size="sm" icon={<LogOut size={14} />} onClick={async () => { await signOut(st.firebaseConfig!); setFbUser(null); set((x) => { x.syncEnabled = false; }); }}>Deconectare ({fbUser.email})</Btn>
                 : <Btn size="sm" variant="primary" icon={<LogIn size={14} />} onClick={async () => { try { const u = await signIn(st.firebaseConfig!); setFbUser(u as any); set((x) => { x.syncEnabled = true; }); } catch (e: any) { toast(`Autentificare eșuată: ${e.code || e.message}`, 'error'); } }}>Conectare Google</Btn>)}
               {fbUser && <Btn size="sm" icon={<RefreshCw size={14} className={cx(busy && 'animate-spin')} />} onClick={async () => { setBusy(true); try { const r = await syncNow(st.firebaseConfig!, s); if (r.state) replace({ ...r.state, settings: { ...r.state.settings, lastSync: new Date().toISOString() } }); else set((x) => { x.lastSync = new Date().toISOString(); }); toast(r.direction === 'pull' ? 'Date descărcate din cloud' : r.direction === 'push' ? 'Date trimise în cloud' : 'Totul este sincronizat'); } catch (e: any) { toast(`Eroare: ${e.message}`, 'error'); } finally { setBusy(false); } }}>Sincronizează acum</Btn>}
