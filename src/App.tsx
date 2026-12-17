@@ -104,7 +104,7 @@ export default function App() {
   if (!ready) return <div className="p-6 space-y-3 pt-safe"><Skeleton className="h-10 w-40" /><Skeleton className="h-36" /><Skeleton className="h-36" /></div>;
 
   return (
-    <MotionConfig reducedMotion={s.settings.reduceMotion ? 'always' : 'user'}>
+    <MotionConfig reducedMotion={s.settings.reduceMotion ? 'always' : 'never'}>
       <Splash />
       <FamilySync />
       {!s.settings.onboarded && !(root === 'fam' && rest[0] === 'join') ? (

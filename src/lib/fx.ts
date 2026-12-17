@@ -2,7 +2,7 @@
 let last = { x: innerWidth / 2, y: innerHeight / 2 };
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => { last = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true });
 
-const reduced = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => document.documentElement.classList.contains('reduce-motion');
 
 export function celebrate(colors: string[] = ['var(--accent)', '#30D158', '#FFD60A', '#64D2FF']) {
   if (reduced()) return;
