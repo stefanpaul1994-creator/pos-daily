@@ -33,10 +33,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['ocr/**'],
+        globIgnores: ['ocr/**', 'prezentare/**'],
         importScripts: ['push-sw.js'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: base + 'index.html',
+        navigateFallbackDenylist: [/\/prezentare\//],
         runtimeCaching: [
           {
             // modulul de citire locală (OCR): descărcat o singură dată, apoi disponibil offline

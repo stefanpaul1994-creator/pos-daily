@@ -7,6 +7,11 @@ import { uid } from './db';
 export function demoState(settings: Settings): AppState {
   const s = initialState();
   const t = today();
+  // Proiecte exemplu (nu cele personale din configurația implicită)
+  s.projectsP = [
+    { id: uid(), name: 'Renovare baie (demo)', status: 'activ', color: '#0A84FF', milestones: [{ id: uid(), title: 'Ofertă faianță', done: true }, { id: uid(), title: 'Montaj', done: false }], createdAt: new Date().toISOString() },
+    { id: uid(), name: 'Site personal (demo)', status: 'activ', color: '#BF5AF2', milestones: [{ id: uid(), title: 'Design', done: true }, { id: uid(), title: 'Lansare', done: false }, { id: uid(), title: 'Conținut', done: false }], createdAt: new Date().toISOString() },
+  ];
   s.settings = { ...settings, onboarded: true, salaryDay: 10, monthlyBudget: 6000, bizTarget: 150000, privacy: false };
   s.balance = 8420; s.savings = 23500;
   s.mortgage = { bank: 'Bancă demo', principal: 320000, remaining: 268400, payment: 2150, rate: 6.1, paymentDay: 15 };
