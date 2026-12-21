@@ -39,6 +39,7 @@ const pages: Record<string, React.LazyExoticComponent<React.ComponentType<any>>>
   x: lazy(() => import('./pages/Tools')),
   h: lazy(() => import('./pages/HealthTools')),
   fam: lazy(() => import('./pages/FamilyHub')),
+  futureos: lazy(() => import('./pages/FutureOS')),
 };
 import { FamilySync } from './components/FamilySync';
 import { sandboxExpired, sandboxEndsAt, wipeSandbox } from './lib/sandbox';

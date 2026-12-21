@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, Eye, EyeOff, ArrowUp, Check, Pencil, Search, ChevronDown } from 'lucide-react';
-import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Timer, StickyNote, Bot, Settings, Navigation, AudioLines, Lock, Images, FolderKanban, Watch, Smartphone, Blocks, HeartHandshake } from 'lucide-react';
+import { CloudSun, Car, ListChecks, Users, Home, Flower2, HeartPulse, Target, Timer, StickyNote, Bot, Settings, Navigation, AudioLines, Lock, Images, FolderKanban, Watch, Smartphone, Blocks, HeartHandshake, Orbit } from 'lucide-react';
 import { COLS, COL_GROUPS } from '../modules/defs';
 import { TOOLS } from './Tools';
 import { HTOOLS } from './HealthTools';
@@ -25,6 +25,7 @@ export const MODULES = [
   { k: 'health', label: 'Health', icon: HeartPulse, color: '#FF375F' },
   { k: 'goals', label: 'Obiective', icon: Target, color: '#30D158' },
   { k: 'projects', label: 'P•OS Projects', icon: FolderKanban, color: '#BF5AF2' },
+  { k: 'futureos', label: 'FutureOS', icon: Orbit, color: '#AA8BFF' },
   { k: 'countdown', label: 'Countdown', icon: Timer, color: '#FF6B00' },
   { k: 'notes', label: 'Notițe', icon: StickyNote, color: '#FFD60A' },
   { k: 'briefing', label: 'P•OS Briefing', icon: AudioLines, color: '#FF6B00' },
@@ -52,6 +53,7 @@ function modSub(s: ReturnType<typeof useStore>['s'], k: string): string {
     case 'projects': { const n = s.projectsP.filter((p) => p.status === 'activ').length; return n ? `${n} în lucru` : 'Niciun proiect activ'; }
     case 'notes': return `${s.notes.length} notițe`;
     case 'memories': return `${s.memories.length} amintiri`;
+    case 'futureos': return s.settings.ext?.futureos ? `Universul ${s.settings.ext.futureos.universe?.name}` : 'Universuri paralele, plan pe 30 de ani';
     case 'countdown': return `${s.countdowns.length} numărători`;
     case 'health': return 'Pași, somn, apă, greutate';
     case 'vault': return 'Documente criptate';
