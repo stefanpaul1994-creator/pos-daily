@@ -206,7 +206,7 @@ def bare_yahoo(d):
         o, h, l, c, v = (q[k][i] for k in ("open", "high", "low", "close", "volume"))
         if None in (o, h, l, c):
             continue
-        out.append({"t": dt.datetime.fromtimestamp(t, ET), "o": o, "h": h, "l": l, "c": c, "v": v or 0})
+        out.append({"t": dt.datetime.fromtimestamp(t, P["tz"]), "o": o, "h": h, "l": l, "c": c, "v": v or 0})
     return out
 
 def completeaza(z, trecuta):

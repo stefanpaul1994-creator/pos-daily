@@ -101,6 +101,8 @@ class Reguli(unittest.TestCase):
         b = T.bare_yahoo(d)
         self.assertEqual((len(b), b[0]["c"], T.slot(b[0]["t"])), (1, 1.5, 0))
         self.assertEqual(T.bare_yahoo({"chart": {"result": None}}), [])
+        T.P = T.PIETE["eu"]
+        self.assertEqual(T.bare_yahoo(d)[0]["t"].isoformat()[11:16], "15:30")
 
 
 class Flux(Baza):
