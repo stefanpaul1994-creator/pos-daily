@@ -4,3 +4,5 @@ dist
 .DS_Store
 public/ocr
 server/functions/node_modules
+trader-date
+__pycache__
